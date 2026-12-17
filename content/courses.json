@@ -38,10 +38,10 @@
   {
     "id": "sql",
     "title": "SQL Fundamentals",
-    "description": "Write powerful SQL queries from scratch. Coming soon.",
-    "status": "coming-soon",
+    "description": "Write real SQL from scratch — SELECT, WHERE, NULLs, CASE, aggregates, and GROUP BY. 11 hands-on lessons on a free sample database, with joins, subqueries, and window functions coming next.",
+    "status": "active",
     "href": "/sql",
-    "lessonCount": 0,
+    "lessonCount": 11,
     "tags": ["sql", "database", "beginner"]
   }
 ]

@@ -1,0 +1,74 @@
+{
+  "id": "sql",
+  "title": "SQL Fundamentals",
+  "description": "Write real SQL from your first SELECT to grouped business reports — every example runs on a free sample database.",
+  "modules": [
+    {
+      "id": "getting-started",
+      "title": "Getting Started",
+      "lessons": [
+        {
+          "slug": "what-is-sql",
+          "title": "What Is SQL and Why Every Data Role Needs It",
+          "file": "01-what-is-sql.md"
+        },
+        {
+          "slug": "tables-rows-and-keys",
+          "title": "Tables, Rows, and Keys — How Databases Store Data",
+          "file": "02-tables-rows-and-keys.md"
+        },
+        {
+          "slug": "setting-up-sqlite",
+          "title": "Setting Up a Free SQL Playground (SQLite)",
+          "file": "03-setting-up-sqlite.md"
+        },
+        {
+          "slug": "first-select",
+          "title": "Your First SELECT — Reading Data from a Table",
+          "file": "04-first-select.md"
+        },
+        {
+          "slug": "filtering-with-where",
+          "title": "Filtering Rows with WHERE — Comparisons, AND, OR, IN, BETWEEN, LIKE",
+          "file": "05-filtering-with-where.md"
+        }
+      ]
+    },
+    {
+      "id": "shaping-results",
+      "title": "Shaping Results",
+      "lessons": [
+        {
+          "slug": "order-by-and-limit",
+          "title": "Sorting and Limiting Results — ORDER BY, LIMIT, and OFFSET",
+          "file": "06-order-by-and-limit.md"
+        },
+        {
+          "slug": "null-values",
+          "title": "NULL — The Value That Isn't There",
+          "file": "07-null-values.md"
+        },
+        {
+          "slug": "calculations-and-functions",
+          "title": "Calculated Columns and Built-in Functions",
+          "file": "08-calculations-and-functions.md"
+        },
+        {
+          "slug": "case-expressions",
+          "title": "CASE — If/Else Logic Inside a Query",
+          "file": "09-case-expressions.md"
+        },
+        {
+          "slug": "aggregate-functions",
+          "title": "COUNT, SUM, AVG, MIN, MAX — Summarizing Data",
+          "file": "10-aggregate-functions.md"
+        },
+        {
+          "slug": "group-by-and-having",
+          "title": "GROUP BY and HAVING — Summaries per Group",
+          "file": "11-group-by-and-having.md"
+        }
+      ]
+    }
+  ]
+}
