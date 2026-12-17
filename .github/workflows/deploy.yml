@@ -1,0 +1,62 @@
+name: Deploy to vm-paperclip
+
+# Builds the static site on GitHub and copies it to the server on every push to main.
+# Needs four repository secrets (Settings > Secrets and variables > Actions):
+#   DEPLOY_HOST         server address, e.g. the public IP of vm-paperclip
+#   DEPLOY_USER         SSH user on the server
+#   DEPLOY_SSH_KEY      private key of a key pair made only for deploys
+#   DEPLOY_KNOWN_HOSTS  the server's host key line(s), from: ssh-keyscan <host>
+# Optional repository variable:
+#   DEPLOY_PATH         folder on the server that holds docker-compose.yml (default ~/codewise-site)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-codewise
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      DEPLOY_PATH: ${{ vars.DEPLOY_PATH || '~/codewise-site' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build static site
+        run: npm run build
+
+      - name: Set up SSH
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "${{ secrets.DEPLOY_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
+
+      - name: Copy site to server
+        run: |
+          rsync -az --delete -e "ssh -i ~/.ssh/deploy_key" \
+            out/ "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}:${DEPLOY_PATH}/out/"
+          rsync -az -e "ssh -i ~/.ssh/deploy_key" \
+            Dockerfile nginx.conf docker-compose.yml \
+            "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}:${DEPLOY_PATH}/"
+
+      - name: Restart container
+        run: |
+          ssh -i ~/.ssh/deploy_key "${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}" \
+            "cd ${DEPLOY_PATH} && docker compose up -d --build"
