@@ -2,6 +2,7 @@
   "id": "abap-modern",
   "title": "ABAP Modern — RAP, CDS & ABAP Cloud",
   "description": "Master SAP's modern development stack — CDS views, RAP business objects, ABAP Cloud, and clean core. 25 lessons for ABAP developers transitioning to S/4HANA Cloud.",
+  "author": { "name": "Codewise team", "type": "Organization" },
   "modules": [
     {
       "id": "modern-abap-landscape",

@@ -2,6 +2,7 @@
   "id": "abap-classic",
   "title": "ABAP Classic — SAP Programming from Scratch",
   "description": "Learn SAP ABAP from zero — reports, internal tables, Open SQL, ALV, BAPIs, IDocs, and real-world debugging.",
+  "author": { "name": "Codewise team", "type": "Organization" },
   "modules": [
     {
       "id": "sap-orientation",

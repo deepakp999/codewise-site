@@ -7,7 +7,8 @@
     "build": "next build",
     "postbuild": "npx pagefind --site out --output-path out/pagefind",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "check:content": "python3 scripts/check_content.py"
   },
   "dependencies": {
     "@shikijs/rehype": "^4.0.2",

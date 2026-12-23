@@ -2,6 +2,7 @@
   "id": "pyspark",
   "title": "PySpark for Absolute Beginners",
   "description": "Master Apache Spark with Python — from zero to confident.",
+  "author": { "name": "Codewise team", "type": "Organization" },
   "modules": [
     {
       "id": "getting-started",

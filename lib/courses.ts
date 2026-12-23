@@ -27,11 +27,22 @@ export interface Module {
   lessons: LessonRef[];
 }
 
+export interface CourseAuthor {
+  name: string;
+  role?: string;
+  /** "Organization" for a team byline such as "Codewise team"; defaults to "Person". */
+  type?: "Person" | "Organization";
+}
+
 export interface CourseMeta {
   id: string;
   title: string;
   description: string;
   modules: Module[];
+  /** Date the whole course last passed docs/QUALITY_CHECKLIST.md, YYYY-MM-DD. */
+  lastReviewed?: string;
+  /** Optional author shown on every lesson of the course. */
+  author?: CourseAuthor;
 }
 
 export interface LessonFrontmatter {
@@ -42,6 +53,8 @@ export interface LessonFrontmatter {
   module_title: string;
   tags: string[];
   date?: string;
+  /** Overrides the course's lastReviewed for one lesson, YYYY-MM-DD. */
+  last_reviewed?: string;
   prev_slug: string | null;
   next_slug: string | null;
   [key: string]: unknown;
@@ -146,6 +159,47 @@ export function getLessonNav(
     prev: idx > 0 ? allLessons[idx - 1] : null,
     next: idx < allLessons.length - 1 ? allLessons[idx + 1] : null,
   };
+}
+
+// ───────────────────────────────────────────────────
+// Review dates
+// ───────────────────────────────────────────────────
+
+const MONTHS = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December",
+];
+
+/** Accepts only a real YYYY-MM-DD date; anything else returns null. */
+export function parseReviewDate(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value.trim());
+  if (!m) return null;
+  const y = Number(m[1]);
+  const mo = Number(m[2]);
+  const d = Number(m[3]);
+  const t = new Date(Date.UTC(y, mo - 1, d));
+  if (t.getUTCFullYear() !== y || t.getUTCMonth() !== mo - 1 || t.getUTCDate() !== d) {
+    return null;
+  }
+  return value.trim();
+}
+
+/** "2026-12-23" -> "23 December 2026" (no time zone involved). */
+export function formatReviewDate(iso: string): string {
+  const [y, mo, d] = iso.split("-").map(Number);
+  return `${d} ${MONTHS[mo - 1]} ${y}`;
+}
+
+/** Lesson override first, then the course date, else null. */
+export function getLessonReviewDate(
+  meta: CourseMeta,
+  frontmatter: LessonFrontmatter
+): string | null {
+  return (
+    parseReviewDate(frontmatter.last_reviewed) ??
+    parseReviewDate(meta.lastReviewed)
+  );
 }
 
 // ───────────────────────────────────────────────────

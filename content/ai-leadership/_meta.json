@@ -2,6 +2,7 @@
   "id": "ai-leadership",
   "title": "AI for Leadership — Strategic AI Literacy for Every Leader",
   "description": "Master AI strategy, governance, and execution — from zero to confident leadership decisions.",
+  "author": { "name": "Codewise team", "type": "Organization" },
   "modules": [
     {
       "id": "ai-literacy",
