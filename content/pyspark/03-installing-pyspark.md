@@ -1,6 +1,6 @@
 ---
 title: "How to Set Up PySpark (Colab or Local Install)"
-description: "Get PySpark running in 2 minutes with Google Colab, or install locally on Mac, Windows, or Linux with Java setup and troubleshooting."
+description: "Get PySpark 4.3 running in minutes with Google Colab, or install locally on Mac, Linux or Windows (via WSL2) with the right Python and Java versions."
 order: 3
 module: "getting-started"
 module_title: "Getting Started"
@@ -12,41 +12,73 @@ next_slug: "first-sparksession"
 # Setting Up PySpark
 
 ## What You'll Learn
-- How to start using PySpark in 2 minutes with Google Colab (no install needed)
-- How to install PySpark locally on your machine
+- How to start using PySpark in a few minutes with Google Colab (no local install)
+- What PySpark 4.3 needs: Python 3.11+ and Java 17 or 21
+- How to install PySpark locally on Mac, Linux, or Windows (through WSL2)
 - How to troubleshoot the most common installation errors
+
+## What PySpark Needs
+
+Every route below comes down to the same three things. These are the requirements for **PySpark 4.3.0**, the version `pip install pyspark` gives you today:
+
+| Requirement | Version | Source |
+|---|---|---|
+| Python | **3.11 or newer** | [PySpark installation guide](https://spark.apache.org/docs/latest/api/python/getting_started/install.html) |
+| Java | **17 or 21** (Java 25 also works; use 25.0.3 or later, as older 25 builds are deprecated) | [Spark 4.3 docs, Downloading](https://spark.apache.org/docs/latest/) |
+| pandas + PyArrow | pandas ≥ 2.2 and below 3.0, PyArrow ≥ 18 (for DataFrame ↔ pandas work) | [PySpark installation guide](https://spark.apache.org/docs/latest/api/python/getting_started/install.html) |
+
+If you're following an older tutorial: Python 3.9 and 3.10 no longer work with current PySpark, and Java 8 and 11 were dropped in Spark 4.0. The Spark 4.0 line itself reached end of support in November 2026 ([endoflife.date](https://endoflife.date/apache-spark)), so start on 4.3.
 
 ## Two Options — Pick One
 
-**Option A: Google Colab (Recommended for beginners)**
-Zero setup. PySpark runs in your browser. Free. Start coding in 2 minutes.
+**Option A: Google Colab (recommended for beginners)**
+Runs in your browser. Free. Usually working in a few minutes.
 
 **Option B: Local install**
-Full control. Runs on your machine. Requires Java setup. Takes 10-15 minutes.
+Full control and works offline. Needs Python and Java set up. Takes 10–15 minutes.
 
-Start with Colab. You can always install locally later when you need it for production work or larger datasets.
+Start with Colab. You can install locally later when you need it.
 
 ---
 
-## Option A: Google Colab (Zero Install)
+## Option A: Google Colab
 
-Google Colab is a free online notebook environment. PySpark works out of the box with one install command.
+Google Colab is a free online notebook environment. Lines that start with `!` run as shell commands in a Colab cell.
 
 ### Step 1: Open Colab
 
 Go to [colab.research.google.com](https://colab.research.google.com) and create a new notebook.
 
-### Step 2: Install PySpark
+### Step 2: Check Java and Python
 
-In the first cell, run:
+Colab images change over time, so check before you install. In the first cell:
 
 ```python
-!pip install pyspark -q
+# not-run: Colab cell (the ! lines are shell commands, not Python)
+!java -version
+!python --version
 ```
 
-That's it. Java is already installed on Colab's servers.
+You need Java **17 or newer** and Python **3.11 or newer**. If `java` is missing or older than 17, install Java 17 in the same notebook and point Spark at it:
 
-### Step 3: Verify it works
+```python
+# not-run: Colab cell (installs a system package with apt-get)
+!apt-get install -y -qq openjdk-17-jdk-headless > /dev/null
+import os
+os.environ["JAVA_HOME"] = "/usr/lib/jvm/java-17-openjdk-amd64"
+!java -version
+```
+
+### Step 3: Install PySpark
+
+```python
+# not-run: Colab cell (shell command)
+!pip install -q "pyspark[sql]"
+```
+
+The `[sql]` part also installs pandas and PyArrow at the versions PySpark expects, which you'll use when converting between Spark and pandas.
+
+### Step 4: Verify it works
 
 In the next cell:
 
@@ -72,54 +104,51 @@ print(f"PySpark version: {spark.version}")
 |Charlie| 35|
 +-------+---+
 
-PySpark version: 4.0.0
+PySpark version: 4.3.0
 ```
 
-You're ready. Every code example in this course runs in Colab. Just add `!pip install pyspark -q` as the first cell of each notebook.
+You're ready. Every code example in this course runs in Colab: add the install cell at the top of each new notebook.
 
 ### Colab Limitations
 
 Colab is great for learning but has limits:
-- Sessions time out after ~90 minutes of inactivity
-- You get limited RAM (around 12 GB on the free tier)
-- Files don't persist between sessions — save your work to Google Drive
-- For large datasets (10+ GB), you'll need a local install or a cloud cluster
+- Idle sessions time out, and the runtime is reset now and then; re-run the install cell after a reset
+- Free-tier memory is limited (check **Runtime → View resources**)
+- Files in the runtime are deleted when it resets; save work to Google Drive
+- For data much larger than the runtime's memory, use a local install or a managed Spark platform
 
 ---
 
 ## Option B: Local Install
 
-If you want PySpark on your own machine — for offline work, larger datasets, or production development — follow these steps.
+### Windows users: use WSL2
 
-### Prerequisites
+On native Windows, writing files needs Hadoop's helper program `winutils.exe` and a `HADOOP_HOME` variable pointing at it ([Hadoop wiki: Windows problems](https://cwiki.apache.org/confluence/display/HADOOP2/WindowsProblems)), which trips up many beginners. The smoother route is **WSL2** (Windows Subsystem for Linux), which gives you a real Ubuntu terminal on Windows. In PowerShell opened as administrator:
 
-PySpark needs two things on your machine:
+```powershell
+wsl --install
+```
 
-1. **Python 3.9 or higher** — you probably already have this
-2. **Java 17 or 21** — this is the part that trips up most people
-
-Let's check what you have and install what's missing.
+Restart, open the new **Ubuntu** app, and follow the **Linux** steps below inside it ([Microsoft: install WSL](https://learn.microsoft.com/en-us/windows/wsl/install)).
 
 ## Step 1: Check Your Python Version
 
-Open a terminal (or Command Prompt on Windows) and run:
+Open a terminal and run:
 
 ```bash
-python --version
+python3 --version
 ```
 
 ### Expected Output
 ```
-Python 3.11.5
+Python 3.13.18
 ```
 
-If you see Python 3.9 or higher, you're good. If not, install Python from [python.org](https://python.org) before continuing.
-
-> **Note:** On some systems, you may need to use `python3` instead of `python`.
+Any version from 3.11 up is fine. If yours is older, install a newer Python from [python.org](https://www.python.org/downloads/) (or your system's package manager) before continuing.
 
 ## Step 2: Install Java
 
-PySpark runs on the Java Virtual Machine (JVM) under the hood. Even though you'll write Python code, Java needs to be installed. PySpark 4.0 supports Java 17 and Java 21.
+PySpark runs on the Java Virtual Machine (JVM) under the hood. You write Python, but Java must be installed. Spark 4.3 runs on Java 17, 21 or 25; this course uses 17 or 21.
 
 ### Check if Java Is Already Installed
 
@@ -129,78 +158,70 @@ java -version
 
 ### Expected Output (If Installed)
 ```
-openjdk version "17.0.9" 2023-10-17
-OpenJDK Runtime Environment (build 17.0.9+9)
-OpenJDK 64-Bit Server VM (build 17.0.9+9, mixed mode)
+openjdk version "21.0.13.1" 2026-11-17
+OpenJDK Runtime Environment (build 21.0.13.1+2-1-24.04.1-Ubuntu)
+OpenJDK 64-Bit Server VM (build 21.0.13.1+2-1-24.04.1-Ubuntu, mixed mode, sharing)
 ```
 
-If you see version 17 or 21, skip to Step 3. If you get "command not found" or see an older version, install Java:
+Your exact build numbers will differ. If the first line says version 17 or 21, skip to Step 3. If you get "command not found" or an older version, install Java:
 
 ### Install Java on Mac
 
 ```bash
-# Using Homebrew (recommended)
+# Using Homebrew
 brew install openjdk@17
 
-# Add Java to your PATH
+# Add Java to your PATH (Apple Silicon path shown; Intel Macs use /usr/local/opt)
 echo 'export PATH="/opt/homebrew/opt/openjdk@17/bin:$PATH"' >> ~/.zshrc
 source ~/.zshrc
 ```
 
-### Install Java on Ubuntu / Linux
+### Install Java on Ubuntu / Linux / WSL2
 
 ```bash
 sudo apt update
-sudo apt install openjdk-17-jdk
+sudo apt install openjdk-17-jdk-headless
 
 # Verify
 java -version
 ```
 
-### Install Java on Windows
-
-1. Download the OpenJDK 17 installer from [adoptium.net](https://adoptium.net)
-2. Run the installer — check the box that says "Set JAVA_HOME variable"
-3. Restart your Command Prompt
-4. Run `java -version` to verify
-
 ### Set JAVA_HOME (If PySpark Can't Find Java Later)
 
-Some systems need the `JAVA_HOME` environment variable set explicitly:
+The PySpark guide asks for Java 17 or later "with `JAVA_HOME` properly set". Some systems find Java on the `PATH` without it, but if PySpark complains, set it:
 
 ```bash
-# Mac / Linux — add to ~/.bashrc or ~/.zshrc
+# Mac / Linux / WSL2 — add to ~/.bashrc or ~/.zshrc
 export JAVA_HOME=$(dirname $(dirname $(readlink -f $(which java))))
 
 # Verify
 echo $JAVA_HOME
 ```
 
-On Windows, set it through System Properties → Environment Variables → New System Variable → `JAVA_HOME` = `C:\Program Files\Eclipse Adoptium\jdk-17.0.9+9` (adjust the path to match your install).
+On a Mac, `export JAVA_HOME=$(/usr/libexec/java_home -v 17)` is the simplest form.
 
 ## Step 3: Install PySpark
 
-This is the easy part:
+Use a virtual environment so PySpark doesn't clash with other projects:
 
 ```bash
-pip install pyspark
+python3 -m venv spark-env
+source spark-env/bin/activate
+pip install "pyspark[sql]"
 ```
 
-### Expected Output
-```
-Collecting pyspark
-  Downloading pyspark-4.0.0.tar.gz (425.5 MB)
-Installing collected packages: pyspark
-Successfully installed pyspark-4.0.0
-```
+The download is big: the PySpark 4.3.0 package on [PyPI](https://pypi.org/project/pyspark/) is about 456 MB, because it bundles a complete local Spark engine. pip finishes with a `Successfully installed ...` line that lists `pyspark-4.3.0`.
 
-> **Tip:** If you use virtual environments (and you should), create one first:
-> ```bash
-> python -m venv spark-env
-> source spark-env/bin/activate   # Mac/Linux
-> spark-env\Scripts\activate      # Windows
-> pip install pyspark
-> ```
+What the options mean:
+
+| Command | What you get |
+|---|---|
+| `pip install pyspark` | Spark plus its one required helper, py4j |
+| `pip install "pyspark[sql]"` | Also pandas, PyArrow and NumPy, needed for `toPandas()`, pandas UDFs and Arrow transfer (recommended) |
+| `pip install "pyspark[pandas_on_spark]"` | Everything for the pandas API on Spark |
+| `pip install pyspark-client` | A small, pure-Python **Spark Connect** client with no bundled Spark and no Java, for talking to a remote Spark server only |
+
+The quotes around `"pyspark[sql]"` stop shells such as zsh from treating the square brackets as a pattern.
 
 ## Step 4: Verify the Installation
 
@@ -242,65 +263,54 @@ python test_spark.py
 |Charlie| 35|
 +-------+---+
 
-PySpark version: 4.0.0
+PySpark version: 4.3.0
 ```
 
-You'll see a bunch of log messages (INFO and WARN lines) before the table appears — that's normal. Spark is verbose by default. We'll quiet those logs down in a moment.
+Before the table you'll see a few log lines, for example `WARN NativeCodeLoader: Unable to load native-hadoop library for your platform`. Those warnings are normal and harmless on a laptop. Let's quiet them.
 
-## Step 5: Reduce Log Noise (Optional but Recommended)
+## Step 5: Reduce Log Noise
 
-Spark outputs a lot of INFO-level logs by default. To reduce the noise, find your Spark configuration directory and update the log level:
+To hide the warnings for a session, set the log level in code right after creating it:
 
 ```python
-# Add this right after creating your SparkSession
-spark.sparkContext.setLogLevel("ERROR")
+from pyspark.sql import SparkSession
+
+spark = SparkSession.builder.appName("QuietLogs").getOrCreate()
+spark.sparkContext.setLogLevel("ERROR")   # only show errors from now on
+print("Log level set")
 ```
 
-Or to set it permanently, find your `log4j2.properties` file:
-
-```bash
-# Find where PySpark is installed
-python -c "import pyspark; print(pyspark.__path__[0])"
+### Expected Output
+```
+Log level set
 ```
 
-Navigate to that directory, then `conf/`, and copy `log4j2.properties.template` to `log4j2.properties`. Change the root logger level from `info` to `warn`:
+This course uses `setLogLevel("ERROR")` in most lessons. It works for local sessions like yours. It does **not** work on Spark Connect or Databricks serverless, where `spark.sparkContext` isn't available (Lesson 4 explains why).
 
-```
-rootLogger.level = warn
-```
+You don't need a permanent change: local PySpark already starts at the `WARN` level (the start-up message says `Setting default log level to "WARN"`), and `ERROR` just hides the warnings too.
 
 ## Troubleshooting Common Errors
 
 ### "Java gateway process exited before sending its port number"
 
-This almost always means Java isn't installed or `JAVA_HOME` isn't set correctly.
+PySpark couldn't start Java. Almost always Java is missing, too old, or `JAVA_HOME` points to the wrong place.
 
 Fix:
 ```bash
-# Check if Java is accessible
+# Is Java on the PATH, and is it 17 or newer?
 java -version
 
-# If it works but PySpark still fails, set JAVA_HOME explicitly
+# If yes but PySpark still fails, set JAVA_HOME explicitly
 export JAVA_HOME=$(dirname $(dirname $(readlink -f $(which java))))
 ```
 
-### "JAVA_HOME is not set"
+### "UnsupportedClassVersionError" or errors mentioning "class file version"
 
-Fix: Follow the JAVA_HOME instructions in Step 2 above for your operating system.
+You're running Java 8 or 11. Spark 4 needs Java 17 or newer. Install Java 17 or 21 and make sure `java -version` shows it.
 
-### "Py4JJavaError" or "Py4JNetworkError"
+### pip says "No matching distribution found for pyspark" or installs an old version
 
-This usually means a version mismatch. Ensure:
-- You have Java 17 or 21 (not Java 8 or 11 — PySpark 4.0 dropped support for older versions)
-- Your PySpark version matches your Java version
-
-```bash
-# Check Java version
-java -version
-
-# Check PySpark version
-python -c "import pyspark; print(pyspark.__version__)"
-```
+Your Python is older than 3.11, so pip can't use the current release (or falls back to an old one). Check `python3 --version` and upgrade Python.
 
 ### "ModuleNotFoundError: No module named 'pyspark'"
 
@@ -313,14 +323,18 @@ which python
 which pip
 
 # Or use python -m pip to be safe
-python -m pip install pyspark
+python -m pip install "pyspark[sql]"
 ```
+
+### "PySparkImportError: [PACKAGE_NOT_INSTALLED] pandas >= 2.2.0 must be installed"
+
+You installed plain `pyspark` and then called something that needs pandas or PyArrow, such as `toPandas()`. Install the extras: `pip install "pyspark[sql]"`.
 
 ## Common Mistakes
 
-- **Installing Java 8 or 11.** PySpark 4.0 requires Java 17 or 21. Older Java versions will cause cryptic errors. Always check the PySpark version's compatibility matrix.
-- **Forgetting to restart the terminal after setting environment variables.** After adding `JAVA_HOME` or modifying `PATH`, you must open a new terminal window (or run `source ~/.zshrc`) for the changes to take effect.
-- **Running PySpark without enough memory.** Spark's default memory setting is often fine for learning, but if you get `OutOfMemoryError` on larger practice datasets, add this when creating your SparkSession:
+- **Following an old tutorial's versions.** Many posts still say Python 3.8+ and Java 8 or 11. Current PySpark needs Python 3.11+ and Java 17+. Check the [installation guide](https://spark.apache.org/docs/latest/api/python/getting_started/install.html) for the version you install.
+- **Forgetting to restart the terminal after setting environment variables.** After adding `JAVA_HOME` or changing `PATH`, open a new terminal (or run `source ~/.zshrc`) for the change to take effect.
+- **Trying to raise memory after the session has started.** If you hit `OutOfMemoryError` on larger practice data, set the driver memory when the session is *first* created. In a notebook, restart the kernel first, because `getOrCreate()` returns the existing session and ignores the new setting:
     ```python
     spark = SparkSession.builder \
         .appName("MyApp") \
@@ -330,11 +344,74 @@ python -m pip install pyspark
 
 ## Key Takeaways
 
-- PySpark requires Python 3.9+ and Java 17 or 21.
-- Install with `pip install pyspark` — it includes a built-in standalone Spark for local development.
-- The most common installation issue is Java not being installed or `JAVA_HOME` not being set.
-- Set the log level to `ERROR` or `WARN` to reduce console noise while learning.
+- PySpark 4.3 needs Python 3.11+ and Java 17 or 21 (25 also works).
+- Install with `pip install "pyspark[sql]"`; it includes a complete local Spark engine plus pandas and PyArrow.
+- On Colab, check `!java -version` first and install Java 17 if needed. On Windows, use WSL2.
+- Most install problems are Java: missing, too old, or `JAVA_HOME` wrong.
+- `setLogLevel("ERROR")` quiets local sessions, but isn't available on Spark Connect or Databricks serverless.
+
+## Practice
+
+Use the `spark` session from Step 5.
+
+**1. Print the Spark version and the Python version your session is using.**
+
+<details><summary>Show answer</summary>
+
+```python
+import sys
+print("Spark:", spark.version)
+print("Python 3.11+?", sys.version_info >= (3, 11))
+```
+
+```
+Spark: 4.3.0
+Python 3.11+? True
+```
+
+</details>
+
+**2. Check that PyArrow and pandas are installed at the versions PySpark needs (pandas 2.2 or newer but below 3.0, PyArrow ≥ 18).**
+
+<details><summary>Show answer</summary>
+
+```python
+import pandas, pyarrow
+pv = tuple(int(x) for x in pandas.__version__.split(".")[:2])
+print("pandas 2.2 to 2.x:", (2, 2) <= pv < (3, 0))
+print("pyarrow >= 18:", int(pyarrow.__version__.split(".")[0]) >= 18)
+```
+
+```
+pandas 2.2 to 2.x: True
+pyarrow >= 18: True
+```
+
+If either line says `False` (or the import fails), run `pip install "pyspark[sql]"`.
+
+</details>
+
+**3. Create a DataFrame of three cities with their populations in millions (rough example figures, not a statistic), and convert it to pandas to prove the Arrow path works.**
+
+<details><summary>Show answer</summary>
+
+```python
+cities = spark.createDataFrame(
+    [("Mumbai", 12.4), ("Delhi", 11.0), ("Bangalore", 8.4)],
+    ["city", "population_m"],
+)
+print(cities.toPandas())
+```
+
+```
+        city  population_m
+0     Mumbai          12.4
+1      Delhi          11.0
+2  Bangalore           8.4
+```
+
+</details>
 
 ## Next Lesson
 
-PySpark is installed and running. In **Lesson 4: Your First SparkSession**, we'll explore what a SparkSession actually is, what happens when you create one, and write your first real data processing code from scratch.
+PySpark is installed and running. In **Lesson 4: Your First SparkSession**, we'll look at what a SparkSession actually is, how to configure it, and how Spark Connect changes things.

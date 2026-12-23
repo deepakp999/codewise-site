@@ -2,7 +2,7 @@
   {
     "id": "pyspark",
     "title": "PySpark for Absolute Beginners",
-    "description": "Master Apache Spark with Python — from zero to confident. 30 hands-on lessons covering DataFrames, transformations, aggregations, and real-world data engineering patterns.",
+    "description": "Master Apache Spark with Python — from zero to confident. 30 hands-on lessons on Spark 4, with every example run and practice exercises with answers.",
     "status": "active",
     "href": "/pyspark",
     "lessonCount": 30,

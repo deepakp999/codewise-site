@@ -1,6 +1,6 @@
 ---
 title: "Where to Go Next — Your PySpark Learning Roadmap"
-description: "After mastering PySpark basics, explore Structured Streaming, MLlib, Delta Lake, Databricks, and the broader data engineering ecosystem."
+description: "After this course: SQL, table formats (Delta Lake, Iceberg), Structured Streaming, orchestration, cloud Spark platforms, Databricks Free Edition and current certifications, with links to official docs."
 order: 30
 module: "interview-prep"
 module_title: "Interview Prep & Next Steps"
@@ -13,190 +13,221 @@ next_slug: null
 
 ## What You've Accomplished
 
-You started this course knowing Python and pandas. You now understand:
+You started this course knowing Python and some pandas. You now understand:
 
-- How Spark distributes data across a cluster and why it matters
-- The DataFrame API for creating, transforming, filtering, joining, and aggregating data
-- Spark SQL for writing queries and combining SQL with Python
-- Spark internals: lazy evaluation, DAGs, partitions, shuffles, and the Catalyst optimizer
-- Production patterns: ETL pipelines, caching, broadcast joins, data skew, and spark-submit
-- Interview preparation for data engineering roles
+- How Spark splits data across executors, and why that matters
+- The DataFrame API: creating, transforming, filtering, joining and aggregating
+- Spark SQL, and how to mix it with Python
+- Internals: lazy evaluation, plans, partitions, shuffles, Catalyst and AQE
+- Production patterns: ETL pipelines, caching, broadcast joins, skew, tests and `spark-submit`
 
-That's a solid foundation. Here's what to learn next, in priority order based on what data engineering job markets demand.
+Here's what to learn next, in the order this course recommends. The order is our view, not a survey of job postings.
 
-## Priority 1: SQL Mastery
+## Keep the Official Docs Open
 
-PySpark is half the job. The other half is SQL. Most data engineering teams use SQL daily — for ad-hoc queries, pipeline logic, and communicating with analysts.
+The Apache Spark documentation is the reference everything else is built on, and it's versioned, so you can read the page for the Spark version you run:
 
-**What to focus on:**
-- Window functions (you started in Lesson 10 — go deeper)
-- Complex joins and set operations
-- Query optimization and index awareness
-- Database-specific SQL (PostgreSQL, Snowflake, BigQuery)
+- [PySpark overview and API reference](https://spark.apache.org/docs/latest/api/python/index.html), including the [PySpark upgrade guide](https://spark.apache.org/docs/latest/api/python/migration_guide/pyspark_upgrade.html) for what changed between versions
+- [Performance tuning guide](https://spark.apache.org/docs/latest/sql-performance-tuning.html) (AQE, joins, partitions)
+- [ANSI compliance](https://spark.apache.org/docs/latest/sql-ref-ansi-compliance.html) (Spark 4's default SQL behaviour)
+- [Spark Connect overview](https://spark.apache.org/docs/latest/spark-connect-overview.html)
 
-**Resources:**
-- Codewise SQL course (coming soon)
-- PostgreSQL official documentation
-- "SQL Performance Explained" by Markus Winand
+## Priority 1: SQL
 
-## Priority 2: Data Pipeline Orchestration (Airflow)
+PySpark is half the job; SQL is the other half. Pipelines, ad-hoc questions and conversations with analysts all happen in SQL, and everything you write with DataFrames can be written in Spark SQL too.
 
-In Lesson 27, you built a pipeline as a Python script. In production, pipelines run on a schedule, have dependencies, and need monitoring. Apache Airflow is the industry standard for orchestrating data pipelines.
+**Focus on:** window functions (you started in Lesson 10), joins and set operations, CTEs, and reading query plans.
 
-**What to learn:**
-- DAGs (Directed Acyclic Graphs) for pipeline definition
-- Operators: BashOperator, PythonOperator, SparkSubmitOperator
-- Task dependencies and scheduling
-- Monitoring, alerting, and retry logic
-- Connections and variables for configuration
+**Start with:** the Codewise [SQL Fundamentals](/sql) course, a free hands-on course on a sample database.
 
-**Why it matters:** Most data engineering job postings list Airflow as a required or preferred skill. It's the tool that ties your PySpark pipelines together.
+## Priority 2: Table Formats (Delta Lake and Apache Iceberg)
 
-## Priority 3: Delta Lake and Lakehouse Architecture
+Plain Parquet (Lesson 12) has no transactions: an overwrite deletes files first, and there's no safe way to update a few rows. Table formats add a transaction log on top of Parquet files, which gives you:
 
-Parquet is great (Lesson 12), but it has limitations: no ACID transactions, no schema evolution, no time travel. Delta Lake adds these features on top of Parquet.
+- atomic commits (readers see the old version or the new one, never half a write)
+- `MERGE` for upserts, plus `UPDATE` and `DELETE`
+- schema enforcement and evolution
+- time travel: query the table as it was at an earlier version
 
-**What to learn:**
-- ACID transactions on data lakes
-- Schema enforcement and evolution
-- Time travel (query data as it existed at a previous point in time)
-- MERGE (upsert) operations
-- Optimize and Z-ORDER for query performance
+Delta Lake is the default table format on [Databricks](https://docs.databricks.com/aws/en/delta/) and in [Microsoft Fabric lakehouses](https://learn.microsoft.com/en-us/fabric/data-engineering/lakehouse-and-delta-tables); Iceberg is widely supported across engines. Learn one well and the other comes easily.
 
-**Why it matters:** Delta Lake (and similar formats like Apache Iceberg and Apache Hudi) is becoming the standard for modern data lakes. Databricks, the company founded by Spark's creators, built their entire platform on Delta Lake.
+**Start with:** the [Delta Lake docs](https://docs.delta.io/) and Iceberg's [Spark getting-started page](https://iceberg.apache.org/docs/latest/spark-getting-started/).
 
-## Priority 4: Structured Streaming
+## Priority 3: Structured Streaming
 
-Everything in this course was batch processing — read data, transform it, write output. Structured Streaming processes data as it arrives, in near-real-time.
+Everything in this course was batch: read, transform, write. Structured Streaming runs the same DataFrame code on data that keeps arriving, processing it in small incremental batches and recording progress in a checkpoint folder so it can resume after a failure.
 
-**What to learn:**
-- The streaming DataFrame model (same API as batch, different execution)
-- Reading from Kafka, file streams, and sockets
-- Watermarks and late data handling
-- Output modes: append, complete, update
-- Checkpointing for fault tolerance
-
-**What it looks like:**
+You can try it locally with a folder of JSON files as the source. `trigger(availableNow=True)` processes whatever has arrived and then stops, which suits scheduled jobs (and this lesson):
 
 ```python
-# Streaming looks almost identical to batch — that's the beauty
-stream_df = spark.readStream \
-    .format("kafka") \
-    .option("kafka.bootstrap.servers", "localhost:9092") \
-    .option("subscribe", "orders") \
-    .load()
+import json
+import os
+import shutil
 
-# Same transformations you already know
-orders = stream_df.select(
-    col("value").cast("string"),
-    col("timestamp")
-)
+from pyspark.sql import SparkSession
+import pyspark.sql.functions as F
 
-# Write as a continuous query
-query = orders.writeStream \
-    .format("parquet") \
-    .option("checkpointLocation", "/checkpoint/orders") \
-    .start("/output/orders")
+spark = SparkSession.builder.appName("StreamingTaste").getOrCreate()
+spark.sparkContext.setLogLevel("ERROR")
+
+# Two "arrivals" of orders as JSON-lines files
+shutil.rmtree("stream_in", ignore_errors=True)
+shutil.rmtree("checkpoints/city_totals", ignore_errors=True)   # start fresh each run of this demo
+os.makedirs("stream_in")
+batches = [
+    [{"order_id": 1, "city": "Chennai", "amount": 120.0}, {"order_id": 2, "city": "Pune", "amount": 80.0}],
+    [{"order_id": 3, "city": "Chennai", "amount": 45.5}],
+]
+for i, rows in enumerate(batches):
+    with open(f"stream_in/batch_{i}.json", "w") as f:
+        f.write("\n".join(json.dumps(r) for r in rows))
+
+# Same DataFrame API as batch, but readStream / writeStream
+orders = spark.readStream.schema("order_id INT, city STRING, amount DOUBLE").json("stream_in")
+city_totals = orders.groupBy("city").agg(F.sum("amount").alias("revenue"))
+
+query = (city_totals.writeStream
+    .format("memory").queryName("city_totals")       # an in-memory table, for demos
+    .outputMode("complete")
+    .option("checkpointLocation", "checkpoints/city_totals")
+    .trigger(availableNow=True)
+    .start())
+query.awaitTermination()
+
+spark.sql("SELECT * FROM city_totals ORDER BY city").show()
 ```
 
-## Priority 5: Cloud Platforms
+### Expected Output
+```
++-------+-------+
+|   city|revenue|
++-------+-------+
+|Chennai|  165.5|
+|   Pune|   80.0|
++-------+-------+
+```
 
-Most production Spark runs on cloud-managed services, not standalone clusters:
+In production the source is usually Kafka (or a cloud equivalent) and the sink a Delta or Iceberg table. The Kafka connector isn't bundled with `pip install pyspark`; you add it at launch, for example `spark-submit --packages org.apache.spark:spark-sql-kafka-0-10_2.13:4.3.0 my_stream.py`, matching the version to your Spark ([Kafka integration guide](https://spark.apache.org/docs/latest/streaming/structured-streaming-kafka-integration.html)):
 
-**Databricks** — the most popular managed Spark platform. Founded by Spark's creators. Adds notebooks, collaboration, Delta Lake, MLflow, and auto-scaling clusters. Free Community Edition available for learning.
+```python
+# not-run: needs a Kafka broker and the spark-sql-kafka package added with --packages
+from pyspark.sql.functions import col
 
-**AWS EMR (Elastic MapReduce)** — Amazon's managed Spark service. Integrates with S3, Glue, and the broader AWS ecosystem.
+stream_df = (spark.readStream.format("kafka")
+    .option("kafka.bootstrap.servers", "localhost:9092")
+    .option("subscribe", "orders")
+    .load())
 
-**Google Dataproc** — Google's managed Spark. Integrates with BigQuery, Cloud Storage, and GCP services.
+orders = stream_df.select(col("value").cast("string").alias("json"), col("timestamp"))
 
-**Azure Synapse / HDInsight** — Microsoft's managed Spark offerings, integrating with Azure Data Lake and the Microsoft ecosystem.
+query = (orders.writeStream.format("parquet")
+    .option("checkpointLocation", "/checkpoints/orders")
+    .start("/output/orders"))
+```
 
-**What to focus on:** Pick one cloud platform (whichever your target company uses) and learn to run Spark on it. The PySpark code is identical — what changes is cluster management, storage paths, and IAM configuration.
+**Learn next:** output modes (append, update, complete), watermarks for late data, triggers, and exactly-once writes to table formats. The [Structured Streaming programming guide](https://spark.apache.org/docs/latest/streaming/apis-on-dataframes-and-datasets.html) covers all of them.
 
-## Priority 6: Spark MLlib (If You're Interested in ML)
+## Priority 4: Orchestration
 
-Spark MLlib is a distributed machine learning library. It's relevant if you're interested in ML engineering or if your data engineering role involves building ML pipelines.
+In Lesson 27 the job ran when you called it. In production something has to run it on schedule, in the right order, with retries and alerts.
 
-**What to learn:**
-- Feature engineering with Spark (VectorAssembler, StringIndexer)
-- ML Pipelines (Transformer → Estimator → Model)
-- Common algorithms: logistic regression, random forests, k-means
-- Model evaluation and hyperparameter tuning
-- Saving and loading models
+- **Apache Airflow** is the common open-source choice: pipelines are Python DAGs of tasks ([Airflow docs](https://airflow.apache.org/docs/)).
+- **Platform schedulers** (Databricks Jobs, Microsoft Fabric pipelines, cloud workflow services) do the same inside their platforms.
+- **Spark Declarative Pipelines**, a recent addition to Spark 4, let you declare tables and views and have Spark work out the order to build them, run with the `spark-pipelines` command ([programming guide](https://spark.apache.org/docs/latest/declarative-pipelines-programming-guide.html)).
 
-**Note:** Most ML work in industry happens in Python with scikit-learn, PyTorch, or TensorFlow on smaller datasets. MLlib's advantage is when your training data is too large to fit on one machine.
+## Priority 5: A Cloud Spark Platform
 
-## The Data Engineering Tech Stack (2026)
+Most production Spark runs on a managed service. The PySpark code is the same everywhere; what changes is cluster management, storage paths, security and how jobs are scheduled. Pick the one your target employer uses.
 
-Here's what a complete data engineering skill set looks like:
+**Databricks.** A widely used managed Spark platform, from Spark's original creators. To practise for free, use **[Databricks Free Edition](https://docs.databricks.com/aws/en/getting-started/free-edition)**. It replaced the old Community Edition, which was retired in 2025 ([migration note](https://docs.databricks.com/aws/en/getting-started/ce-migration)). Know its limits before you start ([Free Edition limitations](https://docs.databricks.com/aws/en/getting-started/free-edition-limitations), [serverless limitations](https://docs.databricks.com/aws/en/compute/serverless/limitations.md)):
+
+- serverless compute only, with usage quotas, and not for commercial use
+- Python and SQL only (no R or Scala)
+- it runs on Spark Connect, so there are no RDD APIs and no `spark.sparkContext` (drop `setLogLevel` from this course's code), and no Spark UI (use the query profile)
+
+**Microsoft Fabric.** Microsoft's current home for Spark: notebooks and Spark job definitions on OneLake, with Delta tables by default. Fabric Runtime 2.0 runs Spark 4.1 ([Fabric runtime page](https://learn.microsoft.com/en-us/fabric/data-engineering/runtime)). Teams on Azure Synapse Spark have official guides for moving to Fabric ([Synapse migration](https://learn.microsoft.com/en-us/fabric/data-engineering/synapse-migration-hms-data)). Azure Databricks is the other main Azure option.
+
+**AWS: Amazon EMR** (clusters and EMR Serverless), integrated with S3 and Glue ([Spark on EMR](https://docs.aws.amazon.com/emr/latest/ReleaseGuide/emr-spark.html)).
+
+**Google Cloud: Managed Service for Apache Spark**, the new name for Dataproc and Google Cloud Serverless for Apache Spark ([docs](https://docs.cloud.google.com/dataproc-serverless/docs)).
+
+Managed platforms often run an older Spark than the 4.3 used here, so check the runtime's Spark version against the upgrade guide when something behaves differently.
+
+## Priority 6: Spark MLlib (If You're Heading Toward ML)
+
+MLlib is Spark's distributed machine learning library: feature transformers (`VectorAssembler`, `StringIndexer`), pipelines of transformers and estimators, and common algorithms. It's worth it when training data is too big for one machine; otherwise most ML work happens in scikit-learn, PyTorch and similar libraries. Start with the [MLlib guide](https://spark.apache.org/docs/latest/ml-guide.html).
+
+## Certifications
+
+Certifications don't replace a portfolio, but they give a study plan and a line on a CV. Checked on the vendors' sites in December 2026:
+
+- **[Databricks Certified Associate Developer for Apache Spark](https://www.databricks.com/learn/certification/apache-spark-developer-associate)**: the closest match to this course. Python only, 45 scored multiple-choice questions in 90 minutes, USD 200. Its topics include Spark architecture, Spark SQL, the DataFrame API, troubleshooting and tuning, Structured Streaming, Spark Connect and the pandas API on Spark.
+- **Databricks Certified Data Engineer Associate**, then **Professional**: pipelines, Delta Lake and the Databricks platform ([all Databricks certifications](https://www.databricks.com/learn/certification); they're valid for two years).
+- **[Microsoft Certified: Fabric Data Engineer Associate](https://learn.microsoft.com/en-us/credentials/certifications/fabric-data-engineer-associate/)** (exam DP-700): data engineering in Fabric with SQL, PySpark and KQL.
+
+Exam fees and syllabi change; check the vendor's page before you book.
+
+## The Data Engineering Toolkit
 
 ```
 Core (you have this):
   ✓ Python
-  ✓ PySpark / Apache Spark
+  ✓ PySpark / Apache Spark 4
   ✓ SQL
 
-Pipeline & Orchestration:
-  → Apache Airflow
-  → dbt (data build tool)
-
-Storage & Formats:
+Storage and formats:
   ✓ Parquet
-  → Delta Lake / Iceberg
-  → Cloud storage (S3, GCS, ADLS)
+  → Delta Lake / Apache Iceberg
+  → Cloud object storage (S3, ADLS / OneLake, GCS)
 
-Cloud Platforms (pick one):
+Pipelines and orchestration:
+  → Apache Airflow or a platform scheduler
+  → dbt (SQL transformations)
+
+Platforms (pick one):
   → Databricks
-  → AWS (EMR, Glue, Redshift)
-  → GCP (Dataproc, BigQuery)
-  → Azure (Synapse, Data Factory)
+  → Microsoft Fabric
+  → AWS (EMR, Glue)
+  → Google Cloud (Managed Service for Apache Spark, BigQuery)
 
 Streaming (when needed):
   → Kafka
   → Spark Structured Streaming
 
-Version Control & CI/CD:
-  ✓ Git
-  → GitHub Actions or similar
-  → Docker basics
-
-Data Quality:
-  → Great Expectations
-  → dbt tests
+Engineering practice:
+  ✓ Git, tests (Lesson 27)
+  → CI/CD (GitHub Actions or similar)
+  → Data quality checks
 ```
 
-You don't need everything on this list to get hired. PySpark + SQL + one cloud platform + Airflow covers most job postings.
+You don't need all of it to get hired. PySpark, SQL, one table format and one platform cover a lot of data engineering roles.
 
 ## Building Your Portfolio
 
-The best way to demonstrate your skills:
-
-1. **Build a public project** — an ETL pipeline that processes a real public dataset (NYC taxi data, weather data, stock market data) and produces an analysis
-2. **Write about what you learned** — a blog post or README explaining your design decisions
-3. **Show your code** — clean, well-structured code on GitHub with a README
-4. **Contribute to open source** — even small documentation fixes to PySpark or related projects show engagement
+1. **Build a public project:** an ETL pipeline over a real public dataset (city transport, weather, open government data) that ends in an analysis or a dashboard.
+2. **Make it production-shaped:** the Lesson 27 structure, tests that pass, a re-runnable load, a README that explains your choices.
+3. **Show your code** on GitHub, with sample data so others can run it.
+4. **Contribute to open source:** even a documentation fix to PySpark or a related project shows you can work in a real codebase.
 
 ## What Codewise Is Building Next
 
-We're building more free courses following the same format — clear explanations, code with expected output, common mistakes, and a structured path from beginner to job-ready.
+The [SQL Fundamentals](/sql) course is live, with joins, subqueries and window functions coming next. We're also planning:
 
-**Coming soon:**
-- SQL for Data Engineers
 - Apache Airflow for Beginners
 - dbt Fundamentals
 
-Follow us at [codewise.lumivoxx.com](https://codewise.lumivoxx.com) for updates.
+Follow [codewise.lumivoxx.com](https://codewise.lumivoxx.com) for updates.
 
 ## Key Takeaways
 
-- You now have the PySpark foundation. The next priorities are SQL, Airflow, and a cloud platform.
-- Pick technologies based on job postings in your target companies.
-- Build a portfolio project that demonstrates end-to-end data engineering skills.
-- The PySpark skills you've learned transfer directly to Databricks, EMR, and Dataproc — the code is the same.
-- Keep learning. Data engineering evolves fast, but the fundamentals (distributed computing, SQL, pipeline design) are stable.
+- Next priorities: SQL, a table format (Delta Lake or Iceberg), Structured Streaming, orchestration, and one cloud platform.
+- Practise for free on Databricks Free Edition (it replaced Community Edition), remembering it's serverless: no RDDs, no `sparkContext`, no Spark UI.
+- On Azure, Microsoft Fabric is the current Spark platform; on AWS, EMR; on Google Cloud, Managed Service for Apache Spark.
+- The Databricks Spark Developer Associate exam is the closest certification to this course.
+- Keep the versioned official docs open; they're the source of truth when a default changes.
 
 ## Thank You
 
-You made it through 30 lessons. You went from "what is Spark?" to understanding partitions, shuffles, the Catalyst optimizer, broadcast joins, data skew, and production code patterns. That's a real achievement.
+You made it through 30 lessons, from "what is Spark?" to partitions, shuffles, AQE, broadcast joins, skew and production code. That's a real achievement.
 
 Go build something. Get hired. Come back and tell us about it.

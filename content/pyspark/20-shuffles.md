@@ -1,10 +1,10 @@
 ---
 title: "Shuffles — The Most Expensive Thing in Spark"
-description: "Understand what shuffles are in PySpark, what triggers them, how to read shuffle metrics in the Spark UI, and strategies to minimize them."
+description: "Understand what PySpark shuffles are, which operations trigger them, how to measure them, and which shuffle-reduction tricks still matter now that Catalyst and AQE do much of the work."
 order: 20
 module: "spark-internals"
 module_title: "Spark Internals"
-tags: ["pyspark", "shuffle", "performance", "spark ui", "intermediate"]
+tags: ["pyspark", "shuffle", "performance", "spark ui", "aqe", "intermediate"]
 prev_slug: "partitions"
 next_slug: "catalyst-optimizer"
 ---
@@ -12,25 +12,25 @@ next_slug: "catalyst-optimizer"
 # Shuffles — The Most Expensive Thing in Spark
 
 ## What You'll Learn
-- What a shuffle is and why it's expensive
-- Which operations trigger shuffles
-- How to read shuffle metrics in the Spark UI
-- Practical strategies to reduce shuffles
-- The concept of narrow vs wide transformations
+- What a shuffle is and why it costs so much
+- Narrow vs wide transformations, and how to spot a shuffle in a plan
+- How to measure how many rows a shuffle moved
+- Which shuffle-reduction tricks still help, and which ones Spark already does for you
 
 ## What Is a Shuffle?
 
-A shuffle is when Spark needs to move data between partitions across different machines. It's the most expensive operation in Spark — more expensive than reading data from disk, more expensive than any computation.
+A shuffle is Spark moving rows between partitions, usually between machines, so that rows that belong together end up together.
 
-Think back to the card-sorting analogy. You have 4 friends, each with 13 cards. You ask: "Group all the hearts together." The problem is that hearts are scattered across all 4 piles. Each friend has some hearts. To put all hearts in one pile, cards need to physically move between friends. That's a shuffle.
+Back to the cards. Four friends each hold 13 cards, and you ask for all the hearts in one pile. The hearts are spread across all four piles, so cards have to physically change hands. That's a shuffle.
 
 ```python
+import json
+import urllib.request
 from pyspark.sql import SparkSession
-from pyspark.sql.functions import col, count, sum as spark_sum
+from pyspark.sql.functions import col, count, sum as spark_sum, avg, broadcast
 
 spark = SparkSession.builder.appName("Shuffles").getOrCreate()
 spark.sparkContext.setLogLevel("ERROR")
-spark.conf.set("spark.sql.shuffle.partitions", 4)
 
 data = [(i, f"dept_{i % 3}", i * 100) for i in range(1000)]
 df = spark.createDataFrame(data, ["id", "department", "salary"])
@@ -38,173 +38,316 @@ df = spark.createDataFrame(data, ["id", "department", "salary"])
 
 ## Why Shuffles Are Expensive
 
-A shuffle involves three costly steps:
+A shuffle has three steps:
 
-1. **Write** — Each partition writes its data to local disk, organized by the shuffle key (the column you're grouping by)
-2. **Transfer** — Data is sent over the network to the machines that need it
-3. **Read** — The receiving machines read the shuffled data from disk
+1. **Write**: each task sorts its rows by destination partition and writes them to local disk
+2. **Transfer**: the next stage's tasks fetch their pieces over the network from every machine
+3. **Read**: they deserialize and merge what they fetched
 
-Network I/O is the bottleneck. Moving 10 GB of data between machines over a 10 Gbps network takes at minimum 8 seconds — and that's just the transfer, not counting serialization, disk I/O, and reassembly.
-
-## What Triggers a Shuffle?
-
-### Operations that ALWAYS shuffle:
-
-```python
-# groupBy — data must be grouped by key across all partitions
-df.groupBy("department").count().explain()
-
-# join (most types) — both tables repartitioned by join key
-df.join(df, on="id").explain()
-
-# orderBy / sort — global ordering requires comparing across partitions
-df.orderBy("salary").explain()
-
-# distinct — must compare all rows across partitions
-df.distinct().explain()
-
-# repartition — explicitly reshuffles data
-df.repartition(8).explain()
-```
-
-### Operations that NEVER shuffle:
-
-```python
-# filter — each partition filters its own data independently
-df.filter(col("salary") > 50000)
-
-# select / withColumn — column operations within each partition
-df.select("id", "salary")
-
-# map-like operations — row-by-row transformations
-df.withColumn("bonus", col("salary") * 0.1)
-
-# coalesce (reducing partitions) — combines adjacent partitions, no data transfer
-df.coalesce(2)
-```
+Disk, network and serialization all at once. On a cluster, shuffles are usually where a slow job spends its time. Spark also has to wait for every write task to finish before the next stage can start, so one slow task holds up the whole stage.
 
 ## Narrow vs Wide Transformations
 
-This is the fundamental distinction in Spark:
+**Narrow**: each output partition needs only one input partition. No data moves.
+`filter`, `select`, `withColumn`, `union`, `coalesce`
 
-**Narrow transformations** — each output partition depends on only one input partition. No data movement. Fast.
-- `filter`, `select`, `withColumn`, `map`, `coalesce`
+**Wide**: an output partition needs rows from many input partitions. That's a shuffle.
+`groupBy`, `join` (unless broadcast), `orderBy`, `distinct`, `repartition`
 
-**Wide transformations** — each output partition depends on data from multiple input partitions. Requires a shuffle. Slow.
-- `groupBy`, `join`, `orderBy`, `distinct`, `repartition`
-
-Spark creates a new **stage** at every wide transformation. Within a stage, everything runs without shuffling. The stage boundary is the shuffle point.
-
-## Reading Shuffle Metrics in the Spark UI
-
-Remember the Spark UI from Lesson 5? Now you know what to look for.
-
-Run a query that involves a shuffle:
+Every wide transformation starts a new **stage**. In a plan, a shuffle shows up as an `Exchange`:
 
 ```python
-result = df.groupBy("department").agg(
-    count("*").alias("count"),
-    spark_sum("salary").alias("total_salary")
+df.groupBy("department").count().explain()
+```
+
+### Expected Output
+```
+== Physical Plan ==
+AdaptiveSparkPlan isFinalPlan=false
++- HashAggregate(keys=[department#1], functions=[count(1)])
+   +- Exchange hashpartitioning(department#1, 200), ENSURE_REQUIREMENTS, [plan_id=15]
+      +- HashAggregate(keys=[department#1], functions=[partial_count(1)])
+         +- Project [department#1]
+            +- Scan ExistingRDD[id#0L,department#1,salary#2L]
+```
+
+The `Exchange hashpartitioning(department#1, 200)` line is the shuffle: rows are sent to a partition chosen by hashing `department`. Note the two `HashAggregate` steps. Spark counts inside each partition first (`partial_count`), so it shuffles one small row per department per partition instead of every row.
+
+A `repartition` shuffles too, using round-robin instead of a hash:
+
+```python
+df.repartition(8).explain()
+```
+
+### Expected Output
+```
+== Physical Plan ==
+AdaptiveSparkPlan isFinalPlan=false
++- Exchange RoundRobinPartitioning(8), REPARTITION_BY_NUM, [plan_id=25]
+   +- Scan ExistingRDD[id#0L,department#1,salary#2L]
+```
+
+## Measuring a Shuffle
+
+The Spark UI (Lesson 5) shows **Shuffle Write** and **Shuffle Read** for every stage. The same numbers are available from the UI's REST API, which lets us print them here. This helper adds up the rows written to shuffles by all stages so far:
+
+```python
+sc = spark.sparkContext
+
+def shuffle_rows_written():
+    url = f"{sc.uiWebUrl}/api/v1/applications/{sc.applicationId}/stages"
+    return sum(stage["shuffleWriteRecords"] for stage in json.load(urllib.request.urlopen(url)))
+
+before = shuffle_rows_written()
+df.groupBy("department").count().collect()
+print("groupBy shuffled rows:    ", shuffle_rows_written() - before)
+
+before = shuffle_rows_written()
+df.repartition(8).collect()
+print("repartition shuffled rows:", shuffle_rows_written() - before)
+```
+
+### Expected Output
+```
+groupBy shuffled rows:     12
+repartition shuffled rows: 1000
+```
+
+The `groupBy` moved only 12 rows: 3 departments × 4 input partitions, thanks to partial aggregation. The `repartition` moved all 1,000. Same data, very different shuffle cost. (This helper needs the Spark UI, so it works locally but not on Spark Connect or Databricks serverless.)
+
+What to look for in the UI's Stages tab:
+
+- **Shuffle Read much larger than your input**: usually a join that multiplies rows (many-to-many keys)
+- **Spill (Disk) above zero**: a task's shuffle data didn't fit in memory
+- **One task reading far more than the others**: data skew (Lesson 26)
+
+## Ways to Shuffle Less
+
+### 1. Filter early, but know what Spark already pushes down
+
+Filters on ordinary columns are pushed below the shuffle by the optimizer, wherever you write them. These two queries ask for the same thing:
+
+```python
+after = df.groupBy("department").agg(spark_sum("salary").alias("total")) \
+    .filter(col("department") == "dept_1")
+before_ = df.filter(col("department") == "dept_1") \
+    .groupBy("department").agg(spark_sum("salary").alias("total"))
+
+after.explain()
+```
+
+### Expected Output
+```
+== Physical Plan ==
+AdaptiveSparkPlan isFinalPlan=false
++- HashAggregate(keys=[department#1], functions=[sum(salary#2L)])
+   +- Exchange hashpartitioning(department#1, 200), ENSURE_REQUIREMENTS, [plan_id=106]
+      +- HashAggregate(keys=[department#1], functions=[partial_sum(salary#2L)])
+         +- Project [department#1, salary#2L]
+            +- Filter (isnotnull(department#1) AND (department#1 = dept_1))
+               +- Scan ExistingRDD[id#0L,department#1,salary#2L]
+```
+
+Even though we filtered *after* the `groupBy`, the `Filter` runs right after the scan, before the `Exchange`. `before_.explain()` prints the same plan.
+
+What Spark *can't* push down is a filter on something the shuffle computes, such as a total. `filter(col("total") > 16_650_000)` has to wait until the totals exist. So the real advice is: keep row-level conditions (dates, regions, statuses) as plain column filters, so the optimizer can apply them early, instead of hiding them inside a UDF or a computed value.
+
+### 2. Broadcast the small side of a join
+
+A normal join shuffles **both** tables by the join key. If one side is small, Spark can send a copy of it to every task and skip shuffling the big side:
+
+```python
+depts = spark.createDataFrame(
+    [("dept_0", "Bengaluru"), ("dept_1", "Mumbai"), ("dept_2", "Chennai")],
+    ["department", "office"],
 )
-result.show()
+
+before = shuffle_rows_written()
+df.join(depts, on="department").collect()
+print("Plain join shuffled rows:    ", shuffle_rows_written() - before)
+
+before = shuffle_rows_written()
+df.join(broadcast(depts), on="department").collect()
+print("Broadcast join shuffled rows:", shuffle_rows_written() - before)
 ```
 
-In the Spark UI (localhost:4040), click on the job, then the stage. You'll see:
+### Expected Output
+```
+Plain join shuffled rows:     1003
+Broadcast join shuffled rows: 0
+```
 
-- **Shuffle Write** — how much data the first stage wrote out for the shuffle
-- **Shuffle Read** — how much data the second stage read in
-- **Shuffle Spill (Memory)** — data that didn't fit in memory and was spilled to disk
-- **Shuffle Spill (Disk)** — how much was actually written to disk
+Spark broadcasts automatically when it *knows* a table is under 10 MB (for example a small Parquet table). It doesn't know the size of a DataFrame built from a Python list, which is why the plain join here shuffled. Lesson 25 covers this in depth.
 
-**What to look for:**
-- If Shuffle Read is much larger than your actual data, you may have data duplication from the join
-- If Shuffle Spill (Disk) is non-zero, you need more memory or fewer partitions
-- If one task's shuffle read is 10x larger than others, you have data skew (Lesson 26)
+### 3. Compute aggregates in one pass
 
-## Strategies to Reduce Shuffles
-
-### 1. Filter before you shuffle
+Two `groupBy`s on the same key are two shuffles. One `agg` with several functions is one:
 
 ```python
-# BAD — shuffles all 1 million rows, then filters
-df.groupBy("department").count().filter(col("count") > 100)
-
-# GOOD — filters first, shuffles fewer rows
-df.filter(col("salary") > 50000).groupBy("department").count()
+summary = df.groupBy("department").agg(
+    count("*").alias("employees"),
+    spark_sum("salary").alias("total_salary"),
+    avg("salary").alias("avg_salary"),
+)
+summary.orderBy("department").show()
 ```
 
-This seems obvious, but it's easy to forget when building complex pipelines. The Catalyst optimizer (Lesson 21) often does this automatically, but explicit filtering early in your chain makes your intent clear.
+### Expected Output
+```
++----------+---------+------------+----------+
+|department|employees|total_salary|avg_salary|
++----------+---------+------------+----------+
+|    dept_0|      334|    16683300|   49950.0|
+|    dept_1|      333|    16616700|   49900.0|
+|    dept_2|      333|    16650000|   50000.0|
++----------+---------+------------+----------+
+```
 
-### 2. Reduce data before joining
+### 4. `distinct()` and `dropDuplicates()` are the same thing
+
+Some guides call one "bad" and the other "good". On all columns they are the same operation:
 
 ```python
-# BAD — joins two full tables, then selects columns
-result = orders.join(customers, on="customer_id").select("name", "amount")
-
-# GOOD — select only needed columns before joining
-orders_slim = orders.select("customer_id", "amount")
-customers_slim = customers.select("customer_id", "name")
-result = orders_slim.join(customers_slim, on="customer_id")
+df.select("department").distinct().explain()
+df.select("department").dropDuplicates().explain()
 ```
 
-Less data to shuffle = faster shuffle.
+### Expected Output
+```
+== Physical Plan ==
+AdaptiveSparkPlan isFinalPlan=false
++- HashAggregate(keys=[department#1], functions=[])
+   +- Exchange hashpartitioning(department#1, 200), ENSURE_REQUIREMENTS, [plan_id=345]
+      +- HashAggregate(keys=[department#1], functions=[])
+         +- Project [department#1]
+            +- Scan ExistingRDD[id#0L,department#1,salary#2L]
 
-### 3. Use broadcast joins for small tables
 
-If one table is small enough to fit in memory on every executor, you can broadcast it — eliminating the shuffle entirely. We'll cover this in depth in Lesson 25, but here's the preview:
+== Physical Plan ==
+AdaptiveSparkPlan isFinalPlan=false
++- HashAggregate(keys=[department#1], functions=[])
+   +- Exchange hashpartitioning(department#1, 200), ENSURE_REQUIREMENTS, [plan_id=364]
+      +- HashAggregate(keys=[department#1], functions=[])
+         +- Project [department#1]
+            +- Scan ExistingRDD[id#0L,department#1,salary#2L]
+```
+
+Identical plans, identical shuffle. `dropDuplicates(["col_a", "col_b"])` is different: it keeps one whole row per combination of those columns. Use whichever says what you mean.
+
+### 5. Sort once, at the end
+
+A global `orderBy` is a shuffle (a range partitioning). Spark removes a sort whose order nothing uses. Here the sort before the `groupBy` simply disappears:
 
 ```python
-from pyspark.sql.functions import broadcast
-
-# Instead of shuffling both tables, send the small table to every executor
-result = orders.join(broadcast(customers), on="customer_id")
+df.orderBy("salary").groupBy("department").count().explain()
 ```
 
-### 4. Set shuffle partitions appropriately
-
-```python
-# Default is 200 — way too many for small datasets
-spark.conf.set("spark.sql.shuffle.partitions", 8)
+### Expected Output
+```
+== Physical Plan ==
+AdaptiveSparkPlan isFinalPlan=false
++- HashAggregate(keys=[department#1], functions=[count(1)])
+   +- Exchange hashpartitioning(department#1, 200), ENSURE_REQUIREMENTS, [plan_id=383]
+      +- HashAggregate(keys=[department#1], functions=[partial_count(1)])
+         +- Project [department#1]
+            +- Scan ExistingRDD[id#0L,department#1,salary#2L]
 ```
 
-### 5. Avoid unnecessary shuffles
+Don't rely on that, though. A sort the optimizer can't prove useless (for example before a write or a `limit`) does run, so sort only the final result you actually need ordered.
 
-```python
-# BAD — distinct() triggers a shuffle
-df.select("department").distinct()
+### 6. Let AQE size the shuffle
 
-# GOOD — if you just want to see unique values, dropDuplicates is often equivalent
-df.select("department").dropDuplicates()
-
-# BAD — orderBy at intermediate steps
-df.filter(...).orderBy("salary").groupBy("department").count()
-
-# GOOD — only sort at the final output if needed
-df.filter(...).groupBy("department").count().orderBy("count")
-```
+Older advice said to set `spark.sql.shuffle.partitions` to a small number for small data. With AQE on (the default), Spark already merges small shuffle partitions after the fact, as Lesson 19 showed. Tune that setting only for very large shuffles, and then upwards.
 
 ## How Many Shuffles Is Too Many?
 
-Check the Spark UI Jobs tab. Count the number of stages. Each stage boundary is a shuffle. A simple ETL pipeline might have 2-3 shuffles. A complex pipeline with multiple joins might have 5-8.
-
-If you see 15+ stages, your pipeline is doing too many shuffles. Look for redundant joins, unnecessary sorts, or repeated groupBy operations that could be combined.
+Count the `Exchange` lines in your plan, or the stages in the Spark UI. A simple pipeline might have two or three. Many more than you can explain usually means a repeated `groupBy`, a sort in the middle, or a join that could have been broadcast.
 
 ## Common Mistakes
 
-- **Calling `orderBy` in the middle of a pipeline.** Sorting triggers a full shuffle. If you sort and then join, you've shuffled for the sort AND the join will re-shuffle everything anyway. Only sort as the final step before output.
-- **Not checking shuffle size in the Spark UI.** A query that shuffles 100 GB when your source data is 10 GB usually means a bad join is creating data explosion (a many-to-many join producing more rows than either input).
-- **Ignoring shuffle spill.** If the Spark UI shows shuffle spill to disk, your executors don't have enough memory for the shuffle. Either increase executor memory, reduce partition size, or filter data earlier.
-- **Assuming the optimizer will fix everything.** The Catalyst optimizer is smart (Lesson 21), but it can't eliminate shuffles that are logically necessary. A `groupBy` always needs a shuffle. Your job is to minimize what gets shuffled.
+- **Assuming every join shuffles.** Broadcast joins don't, and AQE can switch a sort-merge join to a broadcast join at run time when one side turns out small.
+- **Ignoring Shuffle Read size.** A shuffle much bigger than the input usually means a join is multiplying rows.
+- **Ignoring spill.** Spill to disk means tasks are too big for memory. More (smaller) partitions, or less data per row, usually fixes it.
+- **Expecting the optimizer to remove necessary shuffles.** A `groupBy` on a new key always needs one. Your job is to make sure only the shuffles you need happen, with as little data as possible.
+
+## Practice
+
+**1.** Using `shuffle_rows_written()`, measure how many rows `df.groupBy("department").agg(spark_sum("salary"))` shuffles. Is it the same as the `count()` version? Why?
+
+<details><summary>Show answer</summary>
+
+```python
+before = shuffle_rows_written()
+df.groupBy("department").agg(spark_sum("salary")).collect()
+print("Shuffled rows:", shuffle_rows_written() - before)
+```
+
+```
+Shuffled rows: 12
+```
+
+Yes, 12. `sum` is also partially aggregated per partition before the shuffle, so each partition sends one row per department.
+
+</details>
+
+**2.** Find the department with the highest total salary using only one shuffle-producing `groupBy`, then check the plan: how many `Exchange` lines does it have, and why?
+
+<details><summary>Show answer</summary>
+
+```python
+top = df.groupBy("department").agg(spark_sum("salary").alias("total")) \
+    .orderBy(col("total").desc()).limit(1)
+top.show()
+top.explain()
+```
+
+```
++----------+--------+
+|department|   total|
++----------+--------+
+|    dept_0|16683300|
++----------+--------+
+
+== Physical Plan ==
+AdaptiveSparkPlan isFinalPlan=false
++- TakeOrderedAndProject(limit=1, orderBy=[total#79L DESC NULLS LAST], output=[department#1,total#79L])
+   +- HashAggregate(keys=[department#1], functions=[sum(salary#2L)])
+      +- Exchange hashpartitioning(department#1, 200), ENSURE_REQUIREMENTS, [plan_id=498]
+         +- HashAggregate(keys=[department#1], functions=[partial_sum(salary#2L)])
+            +- Project [department#1, salary#2L]
+               +- Scan ExistingRDD[id#0L,department#1,salary#2L]
+```
+
+One `Exchange`. Spark turned `orderBy(...).limit(1)` into `TakeOrderedAndProject`, which keeps the top row in each partition and merges them, with no global sort shuffle.
+
+</details>
+
+**3.** Show that `dropDuplicates(["department"])` is *not* the same as `select("department").distinct()`: compare their row counts and columns.
+
+<details><summary>Show answer</summary>
+
+```python
+print(df.select("department").distinct().columns, df.select("department").distinct().count())
+print(df.dropDuplicates(["department"]).columns, df.dropDuplicates(["department"]).count())
+```
+
+```
+['department'] 3
+['id', 'department', 'salary'] 3
+```
+
+Both give 3 rows, but `dropDuplicates(["department"])` keeps every column of one (arbitrary) row per department.
+
+</details>
 
 ## Key Takeaways
 
-- A shuffle moves data between machines — it's the most expensive operation in Spark.
-- Narrow transformations (filter, select) don't shuffle. Wide transformations (groupBy, join, orderBy) do.
-- Every shuffle creates a new stage in the DAG.
-- Reduce shuffles by: filtering early, selecting only needed columns, using broadcast joins for small tables, and avoiding unnecessary sorts.
-- Use the Spark UI to monitor shuffle read/write sizes and spill metrics.
-- The goal isn't zero shuffles (that's impossible for most queries) — it's minimal, efficient shuffles.
+- A shuffle writes, transfers and reads data between partitions. It marks a stage boundary and shows up as `Exchange` in the plan.
+- Narrow transformations don't shuffle; `groupBy`, joins, `orderBy`, `distinct` and `repartition` do.
+- Partial aggregation means a `groupBy` often moves far fewer rows than you'd think. Measure, don't guess.
+- Catalyst already pushes column filters below shuffles and drops useless sorts. What you control: broadcasting small tables, combining aggregations, sorting once, and keeping conditions visible to the optimizer.
+- With AQE, don't shrink `spark.sql.shuffle.partitions` for small data. Raise it only for very large shuffles.
 
 ## Next Lesson
 
-We keep mentioning the "Catalyst optimizer" that rearranges your queries. In **Lesson 21: Catalyst Optimizer**, we'll finally see how Spark rewrites your code for better performance — and why some things (like UDFs) break this optimization.
+We keep seeing the optimizer rewrite our queries. In **Lesson 21: Catalyst Optimizer**, we'll look at how it does it, and what stops it.

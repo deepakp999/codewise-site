@@ -3,6 +3,7 @@
   "title": "PySpark for Absolute Beginners",
   "description": "Master Apache Spark with Python — from zero to confident.",
   "author": { "name": "Codewise team", "type": "Organization" },
+  "lastReviewed": "2026-12-23",
   "modules": [
     {
       "id": "getting-started",
@@ -10,7 +11,7 @@
       "lessons": [
         { "slug": "what-is-spark", "title": "What is Apache Spark?", "file": "01-what-is-spark.md" },
         { "slug": "spark-vs-pandas", "title": "Spark vs Pandas — When to Use Which", "file": "02-spark-vs-pandas.md" },
-        { "slug": "installing-pyspark", "title": "Installing PySpark", "file": "03-installing-pyspark.md" },
+        { "slug": "installing-pyspark", "title": "How to Set Up PySpark (Colab or Local Install)", "file": "03-installing-pyspark.md" },
         { "slug": "first-sparksession", "title": "Your First SparkSession", "file": "04-first-sparksession.md" },
         { "slug": "understanding-spark-ui", "title": "Understanding the Spark UI", "file": "05-understanding-spark-ui.md" }
       ]
@@ -65,7 +66,7 @@
       "id": "interview-prep",
       "title": "Interview Prep & Next Steps",
       "lessons": [
-        { "slug": "interview-questions", "title": "Top 20 PySpark Interview Questions (With Code Answers)", "file": "28-interview-questions.md" },
+        { "slug": "interview-questions", "title": "PySpark Interview Questions (With Code Answers)", "file": "28-interview-questions.md" },
         { "slug": "performance-tuning-cheatsheet", "title": "PySpark Performance Tuning Cheat Sheet", "file": "29-performance-tuning-cheatsheet.md" },
         { "slug": "where-to-go-next", "title": "Where to Go Next — Your PySpark Learning Roadmap", "file": "30-where-to-go-next.md" }
       ]

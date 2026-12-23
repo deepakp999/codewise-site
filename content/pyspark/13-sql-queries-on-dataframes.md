@@ -1,10 +1,10 @@
 ---
 title: "Running SQL Queries on PySpark DataFrames"
-description: "Learn how to use SQL syntax to query PySpark DataFrames with createOrReplaceTempView and spark.sql. Includes SELECT, WHERE, GROUP BY examples."
+description: "Learn how to query PySpark DataFrames with SQL: createOrReplaceTempView, spark.sql, passing DataFrames and parameters safely, and Spark 4's SQL pipe syntax."
 order: 13
 module: "spark-sql"
 module_title: "Spark SQL"
-tags: ["pyspark", "spark sql", "sql query", "temp view", "beginner"]
+tags: ["pyspark", "spark sql", "sql query", "temp view", "parameterized sql", "beginner"]
 prev_slug: "reading-files"
 next_slug: "temp-views"
 ---
@@ -14,21 +14,24 @@ next_slug: "temp-views"
 ## What You'll Learn
 - How to register a DataFrame as a SQL table
 - How to run SQL queries with `spark.sql()`
-- When to use SQL vs the DataFrame API
-- How to mix SQL and DataFrame operations in one pipeline
+- How to pass DataFrames and values into SQL safely, without f-strings
+- What Spark 4's SQL pipe syntax (`|>`) looks like
+- When to use SQL vs the DataFrame API, and how to mix them
 
 ## Why SQL in PySpark?
 
-You already know the DataFrame API — `df.select()`, `df.filter()`, `df.groupBy()`. So why learn SQL too?
+You already know the DataFrame API: `df.select()`, `df.filter()`, `df.groupBy()`. So why learn SQL too?
 
-Two practical reasons. First, most data teams have analysts who know SQL but not Python. If you expose your DataFrames as SQL tables, they can query them directly. Second, some operations are simply easier to express in SQL — complex joins, subqueries, and CASE statements often read more naturally in SQL than in chained DataFrame calls.
+Two practical reasons. First, many data teams have analysts who know SQL but not Python. If you expose your DataFrames as SQL tables, they can query them directly. Second, some logic is simply easier to read in SQL: joins across several tables, subqueries, and CASE expressions.
 
-The good news: PySpark's SQL engine uses the exact same optimizer (Catalyst) as the DataFrame API. There's no performance difference. Choose whichever is clearer for the task.
+PySpark's SQL engine uses the same optimizer (Catalyst) as the DataFrame API, so there's no performance difference. Choose whichever is clearer for the task.
 
 ## Step 1: Register a DataFrame as a SQL Table
 
 ```python
 from pyspark.sql import SparkSession
+from pyspark.sql import functions as F
+from pyspark.sql.functions import col
 
 spark = SparkSession.builder.appName("SparkSQL").getOrCreate()
 spark.sparkContext.setLogLevel("ERROR")
@@ -50,13 +53,13 @@ df = spark.createDataFrame(data, ["name", "department", "salary", "start_date"])
 df.createOrReplaceTempView("employees")
 ```
 
-That last line is the key. It tells Spark: "Let me query this DataFrame using the name `employees` in SQL." The data doesn't move or copy — it's just a name pointing to the same DataFrame.
+That last line is the key. It tells Spark: "Let me query this DataFrame using the name `employees` in SQL." The data doesn't move or get copied; it's just a name pointing to the same DataFrame.
 
 ## Step 2: Run SQL Queries
 
 ```python
 # Simple SELECT
-result = spark.sql("SELECT name, salary FROM employees WHERE salary > 100000")
+result = spark.sql("SELECT name, salary FROM employees WHERE salary > 100000 ORDER BY name")
 result.show()
 ```
 
@@ -80,11 +83,11 @@ The result of `spark.sql()` is a regular PySpark DataFrame. You can chain DataFr
 
 ```python
 spark.sql("""
-    SELECT 
+    SELECT
         department,
-        COUNT(*) as headcount,
-        ROUND(AVG(salary), 0) as avg_salary,
-        MAX(salary) as max_salary
+        COUNT(*) AS headcount,
+        ROUND(AVG(salary), 0) AS avg_salary,
+        MAX(salary) AS max_salary
     FROM employees
     GROUP BY department
     ORDER BY avg_salary DESC
@@ -106,14 +109,14 @@ spark.sql("""
 
 ```python
 spark.sql("""
-    SELECT 
+    SELECT
         name,
         salary,
-        CASE 
+        CASE
             WHEN salary >= 120000 THEN 'Senior'
             WHEN salary >= 95000 THEN 'Mid'
             ELSE 'Junior'
-        END as level
+        END AS level
     FROM employees
     ORDER BY salary DESC
 """).show()
@@ -140,10 +143,11 @@ spark.sql("""
 ```python
 # Departments where average salary exceeds 95,000
 spark.sql("""
-    SELECT department, ROUND(AVG(salary), 0) as avg_salary
+    SELECT department, ROUND(AVG(salary), 0) AS avg_salary
     FROM employees
     GROUP BY department
     HAVING AVG(salary) > 95000
+    ORDER BY department
 """).show()
 ```
 
@@ -174,6 +178,95 @@ spark.sql("SELECT DISTINCT department FROM employees ORDER BY department").show(
 +-----------+
 ```
 
+## Quotes in Spark SQL
+
+Spark SQL uses three kinds of quotes, and they don't all mean what they mean in other databases:
+
+- `'single quotes'` are string literals: `WHERE name = 'Alice'`.
+- `"double quotes"` are **also string literals** by default in Spark (see [Literals](https://spark.apache.org/docs/latest/sql-ref-literals.html)). In PostgreSQL or standard SQL they would be identifiers. Spark only treats them as identifiers if you set `spark.sql.ansi.doubleQuotedIdentifiers=true`, which is `false` by default, even with ANSI mode on.
+- `` `backticks` `` quote identifiers, such as a column name with a space or dot in it (see [Identifiers](https://spark.apache.org/docs/latest/sql-ref-identifier.html)).
+
+```python
+print(spark.conf.get("spark.sql.ansi.doubleQuotedIdentifiers"))
+
+spark.sql("""
+    SELECT name AS `employee name`, "Alice" AS greeting
+    FROM employees
+    WHERE name = 'Alice'
+""").show()
+```
+
+### Expected Output
+```
+false
++-------------+--------+
+|employee name|greeting|
++-------------+--------+
+|        Alice|   Alice|
++-------------+--------+
+```
+
+`"Alice"` came back as text, not as a column. Single quotes for strings and backticks for odd column names work everywhere, so stick to those.
+
+## Passing DataFrames and Values into SQL
+
+It's tempting to build SQL with Python f-strings: `spark.sql(f"SELECT * FROM employees WHERE department = '{dept}'")`. Don't. If `dept` comes from a user or a file, a value like `x' OR '1'='1` changes the meaning of your query (SQL injection), and quotes inside values break it.
+
+`spark.sql()` has two safer tools (see the [`SparkSession.sql` API reference](https://spark.apache.org/docs/latest/api/python/reference/pyspark.sql/api/pyspark.sql.SparkSession.sql.html)):
+
+- **`args=` parameter markers**: write `:name` in the SQL and pass the values in a dictionary. Spark binds them as literals, so they can never change the query's structure.
+- **DataFrame placeholders**: write `{df}` in the SQL and pass the DataFrame as a keyword argument. You can query a DataFrame without registering a view first. (The API reference still labels these keyword arguments "experimental".)
+
+```python
+dept = "Engineering"
+min_salary = 125000
+
+spark.sql(
+    "SELECT name, salary FROM {emp} WHERE department = :dept AND salary >= :min_salary ORDER BY salary DESC",
+    args={"dept": dept, "min_salary": min_salary},
+    emp=df,
+).show()
+```
+
+### Expected Output
+```
++-------+------+
+|   name|salary|
++-------+------+
+|  Frank|145000|
+|Charlie|130000|
++-------+------+
+```
+
+Use `args=` for values. Use `{name}` placeholders only for DataFrames and column objects, never for user input: they are filled in with Python string formatting before Spark parses the query.
+
+## SQL Pipe Syntax (Spark 4.0+)
+
+Spark 4.0 added an alternative way to write SQL, the [pipe syntax](https://spark.apache.org/docs/latest/sql-pipe-syntax.html). You start with `FROM` and chain steps with `|>`, each step working on the result of the one before. It reads top to bottom, in the order the work happens, much like a chain of DataFrame calls:
+
+```python
+spark.sql("""
+    FROM employees
+    |> WHERE salary > 90000
+    |> AGGREGATE COUNT(*) AS headcount, ROUND(AVG(salary), 0) AS avg_salary
+       GROUP BY department
+    |> ORDER BY avg_salary DESC
+""").show()
+```
+
+### Expected Output
+```
++-----------+---------+----------+
+| department|headcount|avg_salary|
++-----------+---------+----------+
+|Engineering|        3|  131667.0|
+|  Marketing|        3|   97333.0|
+|      Sales|        1|   97000.0|
++-----------+---------+----------+
+```
+
+The `WHERE` runs before the aggregation, so Diana's 88,000 is filtered out and Sales counts one person. The classic `SELECT ... FROM ... WHERE ... GROUP BY` form still works and is what you'll see in most code. Pipe syntax is handy for long, step-by-step queries.
+
 ## Mixing SQL and DataFrame API
 
 You can freely switch between SQL and DataFrame operations:
@@ -201,14 +294,23 @@ result.show()
 +-----------+-----+
 ```
 
-You can also go the other direction — take a DataFrame result and register it as a new view:
+You can also go the other direction: take a DataFrame result and register it as a new view.
 
 ```python
 result.createOrReplaceTempView("dept_counts")
 spark.sql("SELECT * FROM dept_counts WHERE count > 1").show()
 ```
 
-## SQL vs DataFrame API — When to Use Which
+### Expected Output
+```
++-----------+-----+
+| department|count|
++-----------+-----+
+|Engineering|    3|
++-----------+-----+
+```
+
+## SQL vs DataFrame API: When to Use Which
 
 Both compile to the same execution plan. The choice is about readability:
 
@@ -216,38 +318,136 @@ Both compile to the same execution plan. The choice is about readability:
 # DataFrame API
 df.filter(col("department") == "Engineering") \
     .groupBy("department") \
-    .agg(avg("salary").alias("avg_salary")) \
+    .agg(F.avg("salary").alias("avg_salary")) \
     .show()
 
-# SQL — same result, same performance
+# SQL: same result, same performance
 spark.sql("""
-    SELECT department, AVG(salary) as avg_salary
+    SELECT department, AVG(salary) AS avg_salary
     FROM employees
     WHERE department = 'Engineering'
     GROUP BY department
 """).show()
 ```
 
-**Use SQL when:** the query involves complex joins, subqueries, CASE statements, or when your team thinks in SQL.
+### Expected Output
+```
++-----------+------------------+
+| department|        avg_salary|
++-----------+------------------+
+|Engineering|131666.66666666666|
++-----------+------------------+
 
-**Use DataFrame API when:** you're building a pipeline with many chained transformations, or when you need programmatic column construction (like looping over column names).
++-----------+------------------+
+| department|        avg_salary|
++-----------+------------------+
+|Engineering|131666.66666666666|
++-----------+------------------+
+```
+
+**Use SQL when:** the query involves several joins, subqueries or CASE expressions, or when your team thinks in SQL.
+
+**Use the DataFrame API when:** you're building a pipeline with many chained steps, or you need to build columns in code (like looping over column names).
 
 **Use both when:** that's what most real codebases do.
 
 ## Common Mistakes
 
-- **Forgetting to create the view first.** `spark.sql("SELECT * FROM employees")` will fail with "Table or view not found" if you haven't called `createOrReplaceTempView("employees")`. The view registration step is easy to forget.
-- **Using double quotes for SQL strings.** SQL string literals use single quotes: `WHERE name = 'Alice'`, not `WHERE name = "Alice"`. Double quotes in SQL are for column/table names with special characters.
-- **Assuming SQL views persist between sessions.** Temp views exist only within the current SparkSession. If you restart Spark, all views are gone. We'll cover persistent views in the next lesson.
+- **Forgetting to create the view first.** `spark.sql("SELECT * FROM staff")` fails with `[TABLE_OR_VIEW_NOT_FOUND] The table or view `staff` cannot be found` if no view of that name exists. Register it with `createOrReplaceTempView`, or pass the DataFrame with a `{placeholder}`.
+- **Expecting double quotes to mean a column name.** In Spark, `"salary"` is the text `salary`, so `WHERE "salary" > 100000` compares a string. Use the bare name or backticks.
+- **Building SQL with f-strings.** Pass values with `args=` instead.
+- **Assuming SQL views persist between sessions.** Temp views exist only within the current SparkSession. The next lesson covers view lifetimes and real tables.
+
+## Practice
+
+These use the `employees` view from the lesson.
+
+**1.** With SQL, list each department with the name and salary of its lowest-paid employee. (Hint: a `JOIN` back to a grouped result, or `MIN_BY(name, salary)`.)
+
+<details><summary>Show answer</summary>
+
+```python
+spark.sql("""
+    SELECT department,
+           MIN_BY(name, salary) AS lowest_paid,
+           MIN(salary) AS salary
+    FROM employees
+    GROUP BY department
+    ORDER BY department
+""").show()
+```
+
+```
++-----------+-----------+------+
+| department|lowest_paid|salary|
++-----------+-----------+------+
+|Engineering|      Alice|120000|
+|  Marketing|        Eve| 92000|
+|      Sales|      Diana| 88000|
++-----------+-----------+------+
+```
+
+`MIN_BY(x, y)` returns the value of `x` from the row where `y` is smallest.
+
+</details>
+
+**2.** Write a parameterised query that returns everyone who started on or after a given date, passed with `args=`. Use `"2021-01-01"`.
+
+<details><summary>Show answer</summary>
+
+```python
+spark.sql(
+    "SELECT name, department, start_date FROM employees WHERE start_date >= :since ORDER BY start_date",
+    args={"since": "2021-01-01"},
+).show()
+```
+
+```
++-------+-----------+----------+
+|   name| department|start_date|
++-------+-----------+----------+
+|Charlie|Engineering|2021-03-20|
+|  Grace|      Sales|2021-07-22|
+|  Diana|      Sales|2022-11-10|
++-------+-----------+----------+
+```
+
+</details>
+
+**3.** Rewrite this query in pipe syntax: total salary per department, keeping only departments whose total is over 250,000, sorted by total.
+
+<details><summary>Show answer</summary>
+
+```python
+spark.sql("""
+    FROM employees
+    |> AGGREGATE SUM(salary) AS total GROUP BY department
+    |> WHERE total > 250000
+    |> ORDER BY total
+""").show()
+```
+
+```
++-----------+------+
+| department| total|
++-----------+------+
+|  Marketing|292000|
+|Engineering|395000|
++-----------+------+
+```
+
+A `WHERE` after `AGGREGATE` filters the aggregated rows, so pipe syntax doesn't need a separate `HAVING`.
+
+</details>
 
 ## Key Takeaways
 
-- `createOrReplaceTempView("name")` registers a DataFrame as a SQL table.
-- `spark.sql("...")` runs SQL and returns a DataFrame — no performance difference from the DataFrame API.
-- SQL and DataFrame API use the same Catalyst optimizer — choose whichever reads more clearly.
-- The result of `spark.sql()` is a normal DataFrame that you can chain further operations on.
-- Most real codebases mix both SQL and DataFrame API freely.
+- `createOrReplaceTempView("name")` registers a DataFrame as a SQL table; `spark.sql("...")` returns a normal DataFrame.
+- SQL and the DataFrame API use the same optimizer. Choose whichever reads more clearly.
+- In Spark SQL, single and double quotes are both string literals; backticks are for identifiers.
+- Pass values with `args=` and `:name` markers, not f-strings; pass DataFrames with `{df}` placeholders.
+- Spark 4's pipe syntax (`FROM t |> WHERE ... |> AGGREGATE ...`) is an optional, top-to-bottom way to write SQL.
 
 ## Next Lesson
 
-We used `createOrReplaceTempView` to make our DataFrame queryable via SQL. But what exactly is a "temp view"? And what's a "global view"? In **Lesson 14: Temp Views, Global Views, and When to Use Each**, we'll understand view scoping and lifecycle.
+We used `createOrReplaceTempView` to make our DataFrame queryable via SQL. But what exactly is a "temp view", how long does it live, and how do you make a real table? In **Lesson 14: Temp Views, Global Views, and When to Use Each**, we'll look at view scoping and lifecycle.
