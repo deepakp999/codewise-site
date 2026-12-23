@@ -1,0 +1,12 @@
+{
+  // Cloudflare Workers config: serve the static export in ./out (built by `npm run build`).
+  // Without this file, `wrangler deploy` tries to convert the app to server rendering and fails.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "codewise-site",
+  "compatibility_date": "2026-12-17",
+  "assets": {
+    "directory": "./out",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  }
+}
