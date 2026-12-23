@@ -1,6 +1,6 @@
 ---
 title: "Top 20 ABAP Interview Questions (With Code Answers)"
-description: "Prepare for SAP ABAP developer interviews with the 20 most-asked questions, organized by difficulty, with code examples and references to course lessons."
+description: "Prepare for SAP ABAP developer interviews: 20 core questions by difficulty with code answers, plus five on ECC timelines, ABAP SQL, CDS and RAP, clean core and certification."
 order: 30
 module: "real-world-skills"
 module_title: "Real-World Skills & Interview Prep"
@@ -12,7 +12,8 @@ next_slug: null
 # Top 20 ABAP Interview Questions
 
 ## What You'll Learn
-- The 20 most commonly asked ABAP questions in SAP developer interviews
+- 20 core ABAP questions you can expect in SAP developer interviews
+- Five questions on where SAP is heading: ECC timelines, ABAP SQL, CDS and RAP, clean core, certification
 - Concise answers with code examples
 - Which lesson covers each topic in depth
 
@@ -26,7 +27,7 @@ ABAP (Advanced Business Application Programming) is SAP's proprietary language f
 
 ### 2. What are the different data types in ABAP?
 
-Elementary types: `i` (integer), `f` (float), `p` (packed decimal for financial data), `c` (fixed-length character), `string` (variable-length), `n` (numeric text preserving leading zeros), `d` (date YYYYMMDD), `t` (time HHMMSS), `x` (hexadecimal). Use `p DECIMALS n` for money — never `f`, which has floating-point rounding errors.
+Elementary types: `i` and `int8` (integers), `p` (packed decimal for amounts), `decfloat16`/`decfloat34` (decimal floating point), `f` (binary float), `c` (fixed-length text), `string` (variable-length text), `n` (numeric text that keeps leading zeros), `d` (date YYYYMMDD), `t` (time HHMMSS), `x` and `xstring` (bytes). Use `p` with decimals for money, never `f`, which can't represent most decimal fractions exactly. In real code you type fields with dictionary data elements (`TYPE kunnr`) rather than built-in types.
 
 *Covered in: Lesson 6*
 
@@ -38,7 +39,7 @@ An internal table is an in-memory data structure for holding multiple rows of st
 
 ### 4. What is the difference between APPEND and INSERT for internal tables?
 
-`APPEND` adds a row to the end of a STANDARD table. `INSERT` adds a row at a specific position or maintains sort order in a SORTED table. You cannot use APPEND on SORTED or HASHED tables — use INSERT.
+`APPEND` adds a row at the end of an index table. `INSERT ... INTO TABLE` adds a row by key: at the end of a standard table, at the right position in a sorted table, and by hash in a hashed table. The common trap: `APPEND` on a **sorted** table works only if the new row keeps the sort order (otherwise a runtime error), and it can't be used on **hashed** tables at all. SAP's cheat sheet therefore recommends [`INSERT` for sorted tables](https://github.com/SAP-samples/abap-cheat-sheets/blob/main/01_Internal_Tables.md), and `INSERT ... INTO TABLE` works for every table kind.
 
 *Covered in: Lesson 10*
 
@@ -55,15 +56,18 @@ An internal table is an in-memory data structure for holding multiple rows of st
 A work area (`INTO ls_work`) creates a copy of the data — changes don't affect the original table. A field symbol (`ASSIGNING <ls_fs>`) points directly to the memory — changes immediately affect the table. Field symbols are faster (no copy overhead) and preferred for modifying data in loops.
 
 ```abap
-* Work area (copy)
-LOOP AT lt_data INTO ls_data.
-  ls_data-status = 'X'.
-  MODIFY lt_data FROM ls_data.  " Explicit write-back needed
+DATA: lt_employees TYPE STANDARD TABLE OF zemployees WITH EMPTY KEY,
+      ls_employee  TYPE zemployees.
+
+* Work area: a copy, written back explicitly
+LOOP AT lt_employees INTO ls_employee.
+  ls_employee-salary = ls_employee-salary * 105 / 100.
+  MODIFY lt_employees FROM ls_employee.   " Writes the current loop row back
 ENDLOOP.
 
-* Field symbol (direct access — faster)
-LOOP AT lt_data ASSIGNING FIELD-SYMBOL(<ls_data>).
-  <ls_data>-status = 'X'.  " Directly modifies the table
+* Field symbol: points at the row itself, no copy
+LOOP AT lt_employees ASSIGNING FIELD-SYMBOL(<ls_employee>).
+  <ls_employee>-salary = <ls_employee>-salary * 105 / 100.
 ENDLOOP.
 ```
 
@@ -77,7 +81,7 @@ FOR ALL ENTRIES reads database records matching entries in a driver internal tab
 
 ### 8. What is the difference between COMMIT WORK and BAPI_TRANSACTION_COMMIT?
 
-`COMMIT WORK` is the standard ABAP statement for committing database changes. `BAPI_TRANSACTION_COMMIT` is a function module that wraps COMMIT WORK with BAPI-specific logic. After calling a BAPI, always use `BAPI_TRANSACTION_COMMIT` — it ensures all BAPI-internal update tasks are processed correctly.
+`COMMIT WORK` ends the SAP LUW in ABAP code and triggers the registered updates; `COMMIT WORK AND WAIT` waits for them. BAPIs [don't commit themselves](https://help.sap.com/doc/saphelp_nw73/7.3.16/en-US/4d/5b102ba1483d8fe10000000a42189e/content.htm), so the caller decides with the function modules `BAPI_TRANSACTION_COMMIT` (parameter `wait = 'X'` for a synchronous update) or `BAPI_TRANSACTION_ROLLBACK`. Use them after BAPIs, especially from external programs, which can only commit by calling `BAPI_TRANSACTION_COMMIT` over RFC.
 
 *Covered in: Lessons 16 and 24*
 
@@ -109,7 +113,7 @@ A selection screen is a user input form displayed before a report executes. It's
 
 ### 13. What is the difference between user exits, customer exits, and BADIs?
 
-All are enhancement mechanisms to extend SAP standard code without modification. **User exits** are FORM-based (oldest, limited). **Customer exits** are function-module-based (SMOD/CMOD, more flexible). **BADIs** are OOP-based (SE18/SE19, most modern and recommended). BADIs support filters, multiple implementations, and fallback classes.
+All let you add logic to SAP processes. **User exits** are empty `FORM` routines in SAP includes such as `MV45AFZZ`; filling them is technically a modification. **Customer exits** are function modules called with `CALL CUSTOMER-FUNCTION`, managed with SMOD and activated in a CMOD project. **BAdIs** are interface-based: classic BAdIs in SE18/SE19, new BAdIs with `GET BADI`/`CALL BADI`, filters, fallback classes and single or multiple use. Mention clean core: SAP rates [implicit enhancements and modifications as Level D](https://news.sap.com/2025/08/extend-sap-s4hana-cloud-right-way-clean-clear/), and prefers released APIs and BAdIs.
 
 *Covered in: Lesson 29*
 
@@ -121,13 +125,13 @@ An IDoc (Intermediate Document) is a standard SAP data format for asynchronous d
 
 ### 15. What is RFC? Name the three types.
 
-RFC (Remote Function Call) is SAP's protocol for calling function modules across systems. **sRFC** (synchronous — caller waits for response), **aRFC** (asynchronous — fire and forget), **tRFC** (transactional — guaranteed exactly-once delivery with automatic retry). tRFC requires COMMIT WORK to actually send queued calls.
+RFC (Remote Function Call) calls remote-enabled function modules through destinations maintained in SM59. **sRFC** waits for the result. **aRFC** (`STARTING NEW TASK`) runs in parallel and returns results to a callback through `RECEIVE RESULTS`. For guaranteed exactly-once (and, with queues, in-order) calls the answer today is **bgRFC** (`IN BACKGROUND UNIT`): the keyword documentation calls it [the successor of tRFC and strongly recommends it](https://help.sap.com/doc/abapdocu_752_index_htm/7.52/en-US/abapcall_function_background_task.htm). Know tRFC (`IN BACKGROUND TASK`, SM58) and qRFC from old code. All of them need `COMMIT WORK` to send.
 
 *Covered in: Lesson 25*
 
 ### 16. How do you debug an ABAP program?
 
-Set breakpoints (click in margin, `BREAK-POINT` statement, or `/h` in command field). Use F5 (step into), F6 (step over), F7 (return), F8 (continue). Inspect variables by double-clicking them. Use watchpoints to break when a value changes. View short dumps in ST22. Profile performance with SE30/SAT.
+Set session or user breakpoints in the editor (SE38 or ADT), use `/h` to debug a transaction, or `BREAK-POINT ID` with a checkpoint group for breakpoints that may stay in code. Step with F5 (into), F6 (over), F7 (return) and F8 (resume). Use watchpoints to stop where a value changes, and ADT's conditional and exception breakpoints. Read dumps in ST22. For performance, trace with SAT (the successor of SE30) and ST05 for SQL.
 
 *Covered in: Lesson 28*
 
@@ -139,7 +143,7 @@ The Data Dictionary (SE11) is SAP's metadata layer defining all database tables,
 
 ### 18. What is BDC and when would you use it?
 
-BDC (Batch Data Communication) simulates user transactions programmatically — filling screens and clicking buttons. Use it for data migration when no BAPI exists. Record transactions with SHDB, create a BDC program from the recording, and execute with `CALL TRANSACTION`. Always prefer BAPIs over BDC when available.
+BDC (batch input) replays screens: record with SHDB, build a `BDCDATA` table, and run `CALL TRANSACTION ... WITH AUTHORITY-CHECK USING ...` or create a session for SM35. Use it only when no BAPI, IDoc or migration object exists. For migrations into S/4HANA, name the **Migration Cockpit** (*Migrate Your Data* app); LSMW is legacy there, and XD01-style recordings don't work because customers are Business Partners.
 
 *Covered in: Lesson 27*
 
@@ -151,7 +155,7 @@ BDC (Batch Data Communication) simulates user transactions programmatically — 
 
 ### 20. How would you optimize a slow ABAP program?
 
-1. Profile with SE30/SAT to find the bottleneck
+1. Measure first: SAT for ABAP time, ST05 for SQL
 2. Replace SELECT inside LOOP with FOR ALL ENTRIES or JOINs
 3. Select only needed fields (no `SELECT *`)
 4. Use field symbols instead of work areas in loops
@@ -162,21 +166,138 @@ BDC (Batch Data Communication) simulates user transactions programmatically — 
 
 *Covered across: Lessons 9, 11, 15, 28*
 
+```abap
+TYPES: BEGIN OF ty_order,
+         vbeln TYPE vbeln,
+         kunnr TYPE kunnr,
+       END OF ty_order,
+       BEGIN OF ty_name,
+         kunnr TYPE kunnr,
+         name1 TYPE name1_gp,
+       END OF ty_name.
+
+DATA: lt_orders TYPE STANDARD TABLE OF ty_order WITH EMPTY KEY,
+      lt_names  TYPE HASHED TABLE OF ty_name WITH UNIQUE KEY kunnr.
+
+" ... lt_orders filled from VBAK ...
+
+" Slow: one database round trip per order
+LOOP AT lt_orders INTO DATA(ls_order).
+  SELECT SINGLE name1 FROM kna1 WHERE kunnr = @ls_order-kunnr INTO @DATA(lv_name).
+ENDLOOP.
+
+" Faster: one round trip for all customers, then key reads in memory
+IF lt_orders IS NOT INITIAL.
+  SELECT kunnr, name1 FROM kna1
+    FOR ALL ENTRIES IN @lt_orders
+    WHERE kunnr = @lt_orders-kunnr
+    INTO TABLE @lt_names.
+ENDIF.
+
+LOOP AT lt_orders INTO ls_order.
+  DATA(lv_customer) = VALUE name1_gp( lt_names[ kunnr = ls_order-kunnr ]-name1 OPTIONAL ).
+ENDLOOP.
+```
+
+The `IS NOT INITIAL` check is the FOR ALL ENTRIES rule from question 7, and the hashed table makes each lookup in the second loop constant-time.
+
+## Five More for Modern SAP Landscapes
+
+Many interviews now include a question or two on where SAP is heading. Short, accurate answers are enough.
+
+### 21. Why is classic ABAP still in demand, and for how long?
+
+Because SAP Business Suite 7 (SAP ERP / ECC) systems are still running and being migrated. SAP's current plan: [mainstream maintenance until 31 December 2027, optional extended maintenance until 31 December 2030](https://news.sap.com/2026/10/beyond-2030-sap-business-suite-7-sap-netweaver-customers-third-party-databases-java/), and for the largest customers an SAP ERP, private edition transition option from 2031 to 2033, which requires moving to SAP HANA by the end of 2030. S/4HANA on premise and private cloud also run classic ABAP. Migration projects need people who can read the old code and know what changed.
+
+*Covered in: Lesson 1*
+
+### 22. Open SQL or ABAP SQL?
+
+The same thing. With release 7.53 SAP [renamed Open SQL to ABAP SQL](https://help.sap.com/doc/abapdocu_753_index_htm/7.53/en-US/abennews-753-abap_sql.htm), because parts of the language now work only on particular databases, mainly SAP HANA. Mention the modern syntax: comma-separated field lists, `@` for host variables, and `INTO` at the end.
+
+*Covered in: Lesson 15*
+
+### 23. What are CDS views and RAP?
+
+**CDS** (Core Data Services) views define data models in the database layer, with joins, associations, calculations and annotations; S/4HANA's own data model is built on them. **RAP** (ABAP RESTful Application Programming Model) builds transactional business objects and OData services on top of CDS, with behavior definitions in place of hand-written update logic. You don't need to have built one to answer well, but you should know that new S/4HANA development, especially for Fiori apps, uses CDS and RAP rather than reports and dynpros.
+
+*Covered in: the [ABAP Modern course](/abap-modern)*
+
+### 24. What does "clean core" mean for a developer?
+
+Keep SAP's code unchanged and extend it through stable interfaces, so upgrades stay cheap. SAP grades extensions from [Level A (released APIs only) to Level D (modifications, implicit enhancements, writes to SAP tables)](https://news.sap.com/2025/08/extend-sap-s4hana-cloud-right-way-clean-clear/). In practice: prefer released APIs and BAdIs, keep exits thin, and check new code with ATC (ABAP Test Cockpit).
+
+*Covered in: Lessons 24 and 29*
+
+### 25. Which SAP certification fits an ABAP developer?
+
+SAP's current developer certification is **C_ABAPD**, "SAP Certified - Backend Developer - ABAP Cloud (Beta Version)" on [SAP Learning](https://learning.sap.com/certifications/sap-certified-associate-back-end-developer-abap-cloud): a three-hour, system-based exam taken in your own Eclipse with ADT, pass mark 67 %, in English, booked through an SAP Learning Hub subscription that includes exam attempts. As the title says, it's about ABAP Cloud development, not SE38 reports, so this course is the foundation and the ABAP Modern course is the preparation.
+
 ## Interview Tips
 
-- **Show you've worked with real SAP systems.** Mention specific transactions (SE38, SE11, SE37, VA01) and table names (KNA1, VBAK, MARA). This proves practical experience.
+- **Show you've worked with real SAP systems.** Mention specific transactions (SE38, SE11, SE37, VA01) and table names (KNA1, VBAK, MARA). It shows you've used them, not just read about them.
 - **Always mention the safety check.** When discussing FOR ALL ENTRIES, immediately say "check that the driver table is not initial." When discussing BAPIs, immediately mention BAPI_TRANSACTION_COMMIT. These show awareness of common pitfalls.
 - **Know the evolution.** When asked about enhancements, explain the progression from user exits → customer exits → BADIs → Enhancement Framework. This shows depth.
 - **Reference debugging.** When asked about any "how would you fix" scenario, start with "I'd check ST22 for dumps, then set a breakpoint at..." This shows you have practical debugging experience.
 
+## Practice
+
+**1.** A candidate writes this to read the names of the customers in `lt_orders` (from question 20). What goes wrong when `lt_orders` is empty, and how do you fix it?
+
+```abap
+SELECT kunnr, name1 FROM kna1
+  FOR ALL ENTRIES IN @lt_orders
+  WHERE kunnr = @lt_orders-kunnr
+  INTO TABLE @lt_names.
+```
+
+<details><summary>Show answer</summary>
+
+With an empty driver table the `WHERE` condition is ignored and the statement reads **every** customer in KNA1. Guard it:
+
+```abap
+IF lt_orders IS NOT INITIAL.
+  SELECT kunnr, name1 FROM kna1
+    FOR ALL ENTRIES IN @lt_orders
+    WHERE kunnr = @lt_orders-kunnr
+    INTO TABLE @lt_names.
+ENDIF.
+```
+
+Also mention that FOR ALL ENTRIES removes duplicate result rows, so select the key fields you need to tell rows apart.
+
+</details>
+
+**2.** This program ends with a runtime error. Explain why, and change one statement so it works for any row order.
+
+```abap
+DATA lt_sorted TYPE SORTED TABLE OF zemployees WITH UNIQUE KEY employee_id.
+
+APPEND VALUE #( employee_id = '0000000003' name = 'Charlie Brown' ) TO lt_sorted.
+APPEND VALUE #( employee_id = '0000000001' name = 'Alice Johnson' ) TO lt_sorted.
+```
+
+<details><summary>Show answer</summary>
+
+`APPEND` on a sorted table only works if the new row keeps the sort order. Employee 1 sorts before employee 3, so the second `APPEND` breaks the order and the program stops with a runtime error. `INSERT ... INTO TABLE` puts each row at its sorted position:
+
+```abap
+INSERT VALUE #( employee_id = '0000000003' name = 'Charlie Brown' ) INTO TABLE lt_sorted.
+INSERT VALUE #( employee_id = '0000000001' name = 'Alice Johnson' ) INTO TABLE lt_sorted.
+```
+
+With a unique key, inserting an existing key doesn't dump; it sets `sy-subrc` to 4.
+
+</details>
+
 ## Course Complete
 
-You've completed 30 lessons covering ABAP from orientation to production-level skills. You understand the SAP ecosystem, the ABAP language, database operations, reports and ALV, integration patterns, debugging, and enhancements.
+You've completed 30 lessons covering ABAP from orientation to production-level skills: the SAP landscape, the language, database access, reports and ALV, function modules, BAPIs, RFC, IDocs, data migration, debugging and enhancements.
 
 **Next steps:**
-- Practice on a free SAP system (Lesson 5)
-- Build a complete report with selection screen, database reads, and ALV display
-- Learn Modern ABAP in our **Course 2: Modern ABAP — RAP, CDS, and ABAP Cloud**
-- Apply for SAP ABAP developer positions — you have the foundation
+- Practise on a classic system (Lesson 5 lists the options)
+- Build one complete report: selection screen, ABAP SQL, ALV, and a BAPI or function module behind it
+- Learn the cloud side in the sister course [ABAP Modern — RAP, CDS & ABAP Cloud](/abap-modern)
+- Apply for ABAP roles, and be ready for both the classic and the modern questions above
 
 Welcome to the SAP world. Go build something.

@@ -1,6 +1,6 @@
 ---
 title: "Selection Screens — PARAMETERS and SELECT-OPTIONS"
-description: "Build user input screens for ABAP reports with PARAMETERS for single values, SELECT-OPTIONS for ranges, and screen design techniques."
+description: "Build user input screens for ABAP reports with PARAMETERS for single values, SELECT-OPTIONS for ranges, blocks and text symbols, input validation, and dynamic defaults."
 order: 18
 module: "reports-ui"
 module_title: "Reports & User Interfaces"
@@ -12,165 +12,220 @@ next_slug: "events-in-reports"
 # Selection Screens — PARAMETERS and SELECT-OPTIONS
 
 ## What You'll Learn
-- PARAMETERS for single input values
-- SELECT-OPTIONS for ranges and multiple values
-- Screen layout: blocks, comments, and formatting
+- PARAMETERS for single input values, checkboxes and radio buttons
+- SELECT-OPTIONS for ranges, lists and exclusions
+- Screen layout: blocks, text symbols, comments and lines
 - Input validation with AT SELECTION-SCREEN
-- Making fields mandatory, setting defaults, and adding F4 help
+- Setting defaults at runtime with INITIALIZATION
 
 ## Why Selection Screens?
 
-Every business report needs user input: "Show me sales orders from January to March for customer X." Selection screens are ABAP's built-in way to collect this input before the report runs.
+Every business report needs input: "show me Engineering employees hired since 2020". Selection screens are ABAP's built-in way to collect it. When you run a report that declares PARAMETERS or SELECT-OPTIONS, SAP generates the screen for you, shows it first, and runs your main logic after the user presses Execute (F8).
 
-When you run a report with F8, SAP displays the selection screen first. The user fills in parameters, clicks Execute, and the report processes data based on those inputs.
+Selection screens are classic ABAP. They don't exist in ABAP Cloud ([SAP ABAP cheat sheet: Selection Screens and Classic Lists](https://github.com/SAP-samples/abap-cheat-sheets/blob/main/20_Selection_Screens_Lists.md)), so you'll write them on a classic on-premise or private-cloud system, such as the S/4HANA trial on SAP CAL or a company sandbox (Lesson 5). The free BTP ABAP trial runs ABAP Cloud only and has no selection screens.
 
-## PARAMETERS — Single Value Input
+## PARAMETERS: Single Values
 
 ```abap
-REPORT z_selection_screen.
+REPORT z_parameters_demo.
 
-* Single input fields
-PARAMETERS: p_cust  TYPE kunnr,                        " Customer number
-            p_date  TYPE datum DEFAULT sy-datum,        " Date with default
-            p_dept  TYPE c LENGTH 30 DEFAULT 'Engineering', " Text with default
-            p_count TYPE i DEFAULT 100.                 " Number with default
+PARAMETERS: p_dept  TYPE zemployees-department DEFAULT 'Engineering' LOWER CASE,
+            p_date  TYPE d DEFAULT sy-datum,
+            p_max   TYPE i DEFAULT 100.
 
 START-OF-SELECTION.
-  WRITE: / |Customer: { p_cust }|.
-  WRITE: / |Date: { p_date }|.
   WRITE: / |Department: { p_dept }|.
-  WRITE: / |Max rows: { p_count }|.
+  WRITE: / |Key date:   { p_date DATE = ISO }|.
+  WRITE: / |Max rows:   { p_max }|.
 ```
 
-When you run this with F8, SAP shows a screen with four input fields. The user fills them in and clicks Execute (F8 again). Then the code after `START-OF-SELECTION` runs.
+- A parameter name can be at most **eight characters** long.
+- `TYPE zemployees-department` borrows the type, and the field label and F1 help, from the DDIC.
+- **`LOWER CASE` matters.** Without it, character input is converted to uppercase when it reaches your program, so `Engineering` would arrive as `ENGINEERING` and match nothing in ZEMPLOYEES (SAP cheat sheet: "without the LOWER CASE addition, inserted character-like values are transformed to uppercase").
 
 ### Parameter Options
 
 ```abap
-PARAMETERS: p_name  TYPE string OBLIGATORY,             " Required field
-            p_type  TYPE c LENGTH 2 DEFAULT 'TA',       " Default value
-            p_check TYPE abap_bool AS CHECKBOX,          " Checkbox
-            p_radio1 RADIOBUTTON GROUP grp1 DEFAULT 'X', " Radio button (selected)
-            p_radio2 RADIOBUTTON GROUP grp1.             " Radio button (not selected)
+PARAMETERS: p_name   TYPE zemployees-name OBLIGATORY LOWER CASE,   " required field
+            p_test   AS CHECKBOX DEFAULT 'X',                       " checkbox
+            p_screen RADIOBUTTON GROUP out DEFAULT 'X',             " radio button, selected
+            p_file   RADIOBUTTON GROUP out.                         " radio button
 ```
 
-- `OBLIGATORY` — user must fill this field (shows a checkmark)
-- `AS CHECKBOX` — renders as a checkbox instead of an input field
-- `RADIOBUTTON GROUP` — groups radio buttons (only one can be selected)
+- `OBLIGATORY`: the user can't execute without filling the field.
+- `AS CHECKBOX`: type `c` length 1 is used. Don't specify a length yourself; SAP doesn't allow it here.
+- `RADIOBUTTON GROUP grp`: only one parameter of the group can be selected. Same type rule as checkboxes.
 
-## SELECT-OPTIONS — Range Input
+## SELECT-OPTIONS: Ranges
 
-SELECT-OPTIONS are more powerful than PARAMETERS — they accept ranges, patterns, and multiple values:
+SELECT-OPTIONS accept single values, intervals, lists, patterns and exclusions:
 
 ```abap
-* Range input fields
-SELECT-OPTIONS: s_kunnr FOR kna1-kunnr,     " Customer number range
-                s_date  FOR sy-datum,        " Date range
-                s_land  FOR kna1-land1.      " Country range
+REPORT z_employee_selection.
+
+DATA gs_employee TYPE zemployees.     " gives SELECT-OPTIONS fields to refer to
+
+SELECT-OPTIONS: s_empid FOR gs_employee-employee_id,
+                s_hire  FOR gs_employee-hire_date.
 
 START-OF-SELECTION.
-  * s_kunnr, s_date, s_land are RANGE tables (Lesson 17)
-  SELECT kunnr, name1, land1
-    FROM kna1
-    INTO TABLE @DATA(lt_customers)
-    WHERE kunnr IN @s_kunnr
-      AND land1 IN @s_land.
+  " s_empid and s_hire are range tables (Lesson 17)
+  SELECT employee_id, name, department, hire_date
+    FROM zemployees
+    WHERE employee_id IN @s_empid
+      AND hire_date   IN @s_hire
+    ORDER BY employee_id
+    INTO TABLE @DATA(lt_employees).
 
-  WRITE: / |Found { lines( lt_customers ) } customers|.
-  LOOP AT lt_customers INTO DATA(ls_c).
-    WRITE: / |{ ls_c-kunnr }: { ls_c-name1 } ({ ls_c-land1 })|.
+  WRITE: / |Found { lines( lt_employees ) } employees|.
+  LOOP AT lt_employees INTO DATA(ls_emp).
+    WRITE: / ls_emp-employee_id, ls_emp-name, ls_emp-hire_date.
   ENDLOOP.
 ```
 
-The `FOR` keyword tells SAP which field the SELECT-OPTION is based on — it inherits the type, F4 help, and description from that field. The user can enter:
+### Output, with s_hire = 01.01.2021 to 31.12.2022 (illustrative; not executed)
+```
+Found 2 employees
+0000000003 Charlie Brown   ...   20.03.2021
+0000000004 Diana Lopez     ...   10.11.2022
+```
 
-- A single value: `1001`
-- A range: `1001` to `1999`
-- Multiple values (click the multiple selection button)
-- Exclusions (toggle Include/Exclude)
+`FOR` names a **data object** whose type the selection criterion copies (SAP: "a statically defined data object from the program", or a DDIC type name given dynamically in parentheses). That's why the program declares `gs_employee` first. The user can then enter:
 
-Internally, each SELECT-OPTION is a RANGE table — exactly what we learned in Lesson 17.
+- a single value (`0000000003`),
+- an interval (`0000000001` to `0000000004`),
+- several values or intervals (the multiple selection button),
+- exclusions (the Exclude tab),
+- patterns (`*Smith*` on character fields).
+
+Each SELECT-OPTION is a range table with `SIGN`, `OPTION`, `LOW` and `HIGH`, exactly as in Lesson 17. If the user leaves it empty, `IN` matches every row. For historical reasons it's a table **with a header line**: `s_hire` alone can mean the header line, so write `s_hire[]` when you mean the table contents outside a SELECT.
+
+Useful additions: `NO INTERVALS` removes the "to" field, `NO-EXTENSION` removes multiple selection, and `OBLIGATORY` makes the first field required.
 
 ## Screen Layout
 
-### Blocks
+### Blocks and Text Symbols
 
 ```abap
+REPORT z_employee_screen.
+
+DATA gs_employee TYPE zemployees.
+
 SELECTION-SCREEN BEGIN OF BLOCK b1 WITH FRAME TITLE TEXT-001.
-  PARAMETERS: p_cust TYPE kunnr OBLIGATORY.
-  SELECT-OPTIONS: s_date FOR sy-datum.
+  PARAMETERS p_dept TYPE zemployees-department OBLIGATORY LOWER CASE.
+  SELECT-OPTIONS s_hire FOR gs_employee-hire_date.
 SELECTION-SCREEN END OF BLOCK b1.
 
 SELECTION-SCREEN BEGIN OF BLOCK b2 WITH FRAME TITLE TEXT-002.
-  PARAMETERS: p_count TYPE i DEFAULT 100.
-  PARAMETERS: p_test AS CHECKBOX DEFAULT 'X'.
+  PARAMETERS: p_max  TYPE i DEFAULT 100,
+              p_test AS CHECKBOX DEFAULT 'X'.
 SELECTION-SCREEN END OF BLOCK b2.
 ```
 
-`TEXT-001` and `TEXT-002` are text symbols — you define them via Goto → Text Elements → Text Symbols. For example, TEXT-001 = "Selection Criteria", TEXT-002 = "Output Options".
+`TEXT-001` and `TEXT-002` are **text symbols**. Define them in the ABAP Editor via **Goto → Text Elements → Text Symbols**: 001 = "Selection", 002 = "Output options". The field labels on the left come from **Selection Texts** on the same screen; tick "Dictionary Ref." to use the DDIC label.
 
-### Comments and Spacing
+### Comments, Blank Lines and Lines
 
 ```abap
-SELECTION-SCREEN SKIP 1.               " Add a blank line
-SELECTION-SCREEN COMMENT /1(60) TEXT-003.  " Add text comment
-SELECTION-SCREEN ULINE.                " Add a horizontal line
+SELECTION-SCREEN SKIP 1.                     " blank line
+SELECTION-SCREEN COMMENT /1(60) TEXT-003.    " a line of text, 60 characters wide
+SELECTION-SCREEN ULINE.                      " horizontal line
 ```
 
 ## Input Validation
 
+Validate in `AT SELECTION-SCREEN`, not in your main logic. A type `E` message there sends the user back to the screen with the field ready for correction:
+
 ```abap
-AT SELECTION-SCREEN.
-  * Validate customer exists
-  IF p_cust IS NOT INITIAL.
-    SELECT SINGLE kunnr FROM kna1 INTO @DATA(lv_check)
-      WHERE kunnr = @p_cust.
-    IF sy-subrc <> 0.
-      MESSAGE |Customer { p_cust } does not exist| TYPE 'E'.
-    ENDIF.
+AT SELECTION-SCREEN ON p_dept.
+  " Does the department have any employees?
+  SELECT SINGLE department FROM zemployees
+    WHERE department = @p_dept
+    INTO @DATA(lv_dept_found).
+  IF sy-subrc <> 0.
+    DATA(lv_msg) = |Department { p_dept } has no employees|.
+    MESSAGE lv_msg TYPE 'E'.
   ENDIF.
 
-AT SELECTION-SCREEN ON s_date.
-  * Validate date range
-  LOOP AT s_date INTO DATA(ls_date).
-    IF ls_date-low > sy-datum.
-      MESSAGE 'Start date cannot be in the future' TYPE 'E'.
+AT SELECTION-SCREEN ON s_hire.
+  " No hire dates in the future
+  LOOP AT s_hire INTO DATA(ls_hire).
+    IF ls_hire-low > sy-datum.
+      MESSAGE 'Hire date cannot be in the future' TYPE 'E'.
     ENDIF.
   ENDLOOP.
 ```
 
-`MESSAGE ... TYPE 'E'` displays an error and returns the user to the selection screen. The event `AT SELECTION-SCREEN` fires when the user clicks Execute — before `START-OF-SELECTION`.
+`AT SELECTION-SCREEN ON field` runs when that field's value is passed to the program, and an error there keeps only that field open for input. Plain `AT SELECTION-SCREEN` runs last, after all fields are passed, and is the place for checks that involve several fields. Lesson 19 shows the whole event sequence.
 
-## Setting Default Values at Runtime
+## Setting Defaults at Runtime
+
+`DEFAULT` takes fixed values. For computed defaults, use the `INITIALIZATION` event, which runs before the screen is first shown:
 
 ```abap
 INITIALIZATION.
-  * Set defaults dynamically
-  s_date-sign = 'I'.
-  s_date-option = 'BT'.
-  s_date-low = sy-datum - 30.   " 30 days ago
-  s_date-high = sy-datum.        " Today
-  APPEND s_date.
+  " Default: hired in the last 365 days
+  s_hire[] = VALUE #( ( sign = 'I' option = 'BT' low = sy-datum - 365 high = sy-datum ) ).
 ```
-
-The `INITIALIZATION` event fires when the selection screen first appears — before the user sees it.
 
 ## Common Mistakes
 
-- **Not using OBLIGATORY for critical fields.** If your report crashes without a customer number, make it mandatory. Users will submit empty selection screens and wonder why nothing happens.
-- **Forgetting to use IN for SELECT-OPTIONS in SELECT statements.** `WHERE kunnr = s_kunnr` doesn't work — s_kunnr is a range table. Use `WHERE kunnr IN s_kunnr`.
-- **Not validating input in AT SELECTION-SCREEN.** If a user enters a non-existent customer number, the report runs and returns zero results. Validate and show an error message instead.
-- **Using PARAMETERS when SELECT-OPTIONS would be better.** If users ever need to enter multiple values or a range, use SELECT-OPTIONS. PARAMETERS only accepts one value.
+- **Forgetting LOWER CASE on text parameters.** Mixed-case input arrives in uppercase and your WHERE condition finds nothing.
+- **Indented `*` comments.** A `*` starts a comment only in the first column of a line. Inside an indented block, use `"` ("comments are distinguished by the preceding signs * (at the beginning of a line) and " (at any position in a line)", [SAP Help](https://help.sap.com/saphelp_nw73/helpdata/en/fc/eb2ed0358411d1829f0000e829fbfe/content.htm)).
+- **`WHERE field = s_option`.** A SELECT-OPTION is a range table. Use `IN`.
+- **`FOR` with a DDIC name that isn't a data object.** Declare a variable (or work area) first and refer to its component.
+- **Validating in START-OF-SELECTION.** By then the screen is gone. Validate in AT SELECTION-SCREEN so the user can correct the input.
+- **PARAMETERS where users need ranges.** If anyone will ever want two values or an interval, use SELECT-OPTIONS.
 
 ## Key Takeaways
 
-- PARAMETERS create single-value input fields. SELECT-OPTIONS create range inputs.
-- SELECT-OPTIONS generate RANGE tables — use with `WHERE field IN s_option` in SELECT statements.
-- OBLIGATORY makes a field required. AS CHECKBOX and RADIOBUTTON GROUP change the control type.
-- Group related fields in SELECTION-SCREEN BLOCK for visual organization.
-- Validate input in the `AT SELECTION-SCREEN` event — show errors before the report runs.
-- Use `INITIALIZATION` to set dynamic defaults when the screen first appears.
+- PARAMETERS give single values (max eight-character names). SELECT-OPTIONS give range tables for `WHERE ... IN`.
+- Type fields from the DDIC, and add LOWER CASE to text fields.
+- Group fields in blocks with text symbols as titles.
+- Validate in `AT SELECTION-SCREEN [ON field]` with type `E` messages. Compute defaults in `INITIALIZATION`.
+
+## Practice
+
+**1. Add a SELECT-OPTION for the employee name to `z_employee_selection`, so a user can enter `*Smith*`. Make sure mixed case works.**
+
+<details><summary>Show answer</summary>
+
+```abap
+SELECT-OPTIONS s_name FOR gs_employee-name LOWER CASE.
+```
+
+and add `AND name IN @s_name` to the WHERE clause. With `*Smith*` entered, the report finds Bob Smith. Without LOWER CASE, the pattern would arrive as `*SMITH*` and match nothing.
+
+</details>
+
+**2. Add a check that rejects a hire-date interval whose start is after its end, with an error on that field. (If your program already has an `AT SELECTION-SCREEN ON s_hire` block, add the loop to it: each event block should appear only once.)**
+
+<details><summary>Show answer</summary>
+
+```abap
+AT SELECTION-SCREEN ON s_hire.
+  LOOP AT s_hire INTO DATA(ls_interval) WHERE option = 'BT'.
+    IF ls_interval-low > ls_interval-high.
+      MESSAGE 'Hire date interval: start is after end' TYPE 'E'.
+    ENDIF.
+  ENDLOOP.
+```
+
+</details>
+
+**3. Default `s_empid` to employees 1 to 5, but exclude employee 2.**
+
+<details><summary>Show answer</summary>
+
+```abap
+INITIALIZATION.
+  s_empid[] = VALUE #(
+    ( sign = 'I' option = 'BT' low = '0000000001' high = '0000000005' )
+    ( sign = 'E' option = 'EQ' low = '0000000002' ) ).
+```
+
+</details>
 
 ## Next Lesson
 
-Selection screens collect input. But when does the actual processing happen? In **Lesson 19: Events in ABAP Reports**, we'll learn the event-driven execution model that controls the flow of every ABAP report.
+Selection screens collect input. But when exactly does each piece of code run? In **Lesson 19: Events in ABAP Reports**, we'll walk through the event model that controls every ABAP report.
