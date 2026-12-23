@@ -13,7 +13,7 @@ next_slug: "abap-cloud-development-model"
 
 ## What You'll Learn
 - Why SAP created a new development model
-- What "ABAP Cloud" and "Clean Core" actually mean
+- What "ABAP Cloud" and "clean core" actually mean
 - The key differences between Classic ABAP and Modern ABAP
 - What happens to your existing Classic ABAP skills
 - The TechMart migration story that drives this entire course
@@ -22,29 +22,30 @@ next_slug: "abap-cloud-development-model"
 
 If you've completed the ABAP Classic course, you know how to write reports, build function modules, create DDIC objects, and use Open SQL. Those skills got you through decades of SAP R/3 and ECC projects.
 
-Then SAP released S/4HANA. And then S/4HANA Cloud. And suddenly, the rules changed.
+Then SAP released S/4HANA. Then S/4HANA Cloud. And the rules changed.
 
-Here's what happened at TechMart — the fictional company we've been working with since the Classic course.
+Here's what happened at TechMart — the fictional company we've been working with since the Classic course. TechMart's CIO sends this email to the development team:
 
-TechMart's CIO sends this email to the development team:
-
-```
+```text
 Subject: S/4HANA Cloud Migration — What This Means for Development
 
 Team,
 
-We are migrating to S/4HANA Cloud Public Edition by Q4. This means:
+We are moving to SAP S/4HANA Cloud Public Edition. For development this means:
 
-1. SE80 is no longer available. All development happens in Eclipse (ADT).
-2. Function modules and classic dynpros cannot be created in the cloud.
-3. Only "released APIs" can be used — no direct access to SAP standard tables.
-4. All new apps must be built using CDS views and the RAP framework.
-5. Fiori replaces SAP GUI as the primary user interface.
+1. No SAP GUI development (SE80, SE38, SE11). We work in ABAP development
+   tools (ADT), in Eclipse or VS Code.
+2. No reports, dynpros or selection screens. Code lives in classes.
+   Function modules are no longer our main tool: we call released APIs,
+   and remote function modules in other systems through RFC.
+3. Only "released APIs" can be used. No direct access to SAP's own tables.
+4. New apps are built with CDS view entities and the RAP framework.
+5. SAP Fiori replaces SAP GUI as the user interface.
 
-If you're thinking "my old skills are useless" — they're not. ABAP is still ABAP.
-But HOW you write it changes significantly.
+If you're thinking "my old skills are useless" — they're not. ABAP is still
+ABAP. But HOW you write it changes significantly.
 
-Please prioritize upskilling. This is not optional.
+Please prioritize upskilling.
 
 — CIO, TechMart
 ```
@@ -53,115 +54,76 @@ This course is your response to that email.
 
 ## What Exactly Changed?
 
-Let's be concrete. Here's what you knew from Classic ABAP and what replaces it:
+Here's what you knew from Classic ABAP and what replaces it in ABAP Cloud:
 
-```abap
-" CLASSIC ABAP — What you learned in the previous course
-" ======================================================
+| Classic ABAP (previous course) | Modern ABAP (this course) |
+|---|---|
+| DDIC views in SE11 for joining tables | **CDS view entities**, written in ADT, with annotations, associations and compositions (Lessons 6–12) |
+| Function modules and BAPIs as the reuse and integration layer | **RAP business objects** with built-in create, update, delete, draft, validations and actions (Lessons 13–22); classes and released APIs for reuse |
+| Reports, selection screens, module pools | **SAP Fiori elements** apps built on CDS + RAP; console classes for quick tests |
+| SE80 / SAP GUI | **ADT** in Eclipse, or ADT for VS Code (Lesson 3) |
+| `AUTHORITY-CHECK` scattered through code | **CDS access control (DCL)** for read access, RAP authorization for changes (Lessons 12, 22) |
+| Manual testing in the GUI | **ABAP Unit** with RAP test doubles (Lesson 23) |
 
-" Data Dictionary (SE11)
-"   → Tables, data elements, domains, structures
-"   → DDIC views for joining tables
-
-" Function Modules (SE37)
-"   → Reusable logic with importing/exporting parameters
-"   → BAPIs for external integration
-
-" Programs and Transactions (SE38, SE80)
-"   → Reports with selection screens
-"   → Module pool programs with dynpros
-
-" Authorization
-"   → AUTHORITY-CHECK statement in code
-
-" Testing
-"   → Manual testing via SE38, SM35, or test transactions
-```
-
-```abap
-" MODERN ABAP — What you'll learn in THIS course
-" ======================================================
-
-" CDS View Entities (ADT)
-"   → Replace DDIC views
-"   → Define data models with annotations, associations, compositions
-"   → Feed Fiori apps directly
-
-" RAP Business Objects (ADT)
-"   → Replace function modules and BAPIs
-"   → Managed/Unmanaged/Query patterns
-"   → Built-in CRUD, draft, validation, actions
-
-" Eclipse ADT
-"   → Replaces SE80 for ALL development
-"   → Code completion, refactoring, integrated testing
-
-" CDS Access Control (DCL)
-"   → Replaces AUTHORITY-CHECK for CDS-based authorization
-
-" ABAP Unit + Test Doubles
-"   → Automated testing built into the framework
-"   → RAP test doubles for isolated unit tests
-```
-
-The language is still ABAP. The database is still tables. The logic is still SELECT, LOOP, IF-ELSE. But the **architecture** around it is completely different.
+The language is still ABAP. The database still has tables. The logic is still SELECT, LOOP and IF. What changes is the **architecture** around it.
 
 ## Why Did SAP Do This?
 
-Three reasons, and they all matter:
+Three reasons, and they all matter.
 
-**1. Cloud requires upgrade safety.** In SAP's cloud editions, SAP pushes updates quarterly. If your custom code touches SAP internal tables or uses undocumented APIs, those updates break your code. ABAP Cloud restricts you to "released APIs" — SAP's guarantee that these interfaces won't change during upgrades.
+**1. Cloud requires upgrade safety.** SAP upgrades its cloud systems on its own schedule, not yours. [SAP S/4HANA Cloud Public Edition gets two major releases a year, in February and August](https://learning.sap.com/courses/implementing-sap-s-4hana-cloud-public-edition/navigating-release-upgrades), with smaller feature deliveries in between. The [SAP BTP ABAP environment releases quarterly](https://pages.community.sap.com/topics/btp-abap-environment/faq) (February, May, August, November). If your custom code touches SAP internal tables or undocumented APIs, any of those upgrades can break it. ABAP Cloud restricts you to **released APIs**, which SAP keeps stable from release to release.
 
-**2. Fiori needs a different backend.** The old dynpro-based screens are desktop-only. Fiori apps are browser-based, responsive, and run on OData services. CDS views + RAP generate OData services automatically — no manual coding of the service layer.
+**2. Fiori needs a different backend.** Dynpro screens run in SAP GUI. Fiori apps run in the browser and talk to the backend through OData services. With CDS and RAP, you describe the data and the behavior, and the framework provides the OData service — you don't hand-code the service layer.
 
-**3. SAP HANA changes how you think about data.** The old approach was "pull data into ABAP, process it in memory." With HANA, you push logic to the database. CDS views execute on the database layer, which is orders of magnitude faster for large datasets.
+**3. SAP HANA changes how you think about data.** The old habit was "pull data into ABAP, then process it in loops." On HANA, you push the work to the database. CDS views run on the database, so less data has to travel to the application server (Lesson 6 shows how).
 
-## The "Clean Core" Philosophy
+## The Clean Core Idea
 
-You'll hear "Clean Core" everywhere in SAP now. It means one thing: **don't modify SAP's standard code.** Instead, extend it through well-defined extension points.
+You'll hear "clean core" everywhere. The idea: **don't modify SAP's standard code; extend it through stable, documented interfaces.**
 
 Think of it like renting an apartment:
-- **Classic ABAP** = You owned the house. You knocked down walls, rewired the electricity, built an extension. Your house, your rules. But when the landlord (SAP) needs to renovate, everything you built gets in the way.
-- **Clean Core** = You rent the apartment. You can furnish it however you want (extensions), but you can't knock down walls (modify SAP standard). When the landlord renovates, your furniture survives.
+- **Classic ABAP** = you owned the house. You knocked down walls and rewired things. When the landlord (SAP) renovated, everything you built got in the way.
+- **Clean core** = you rent. You furnish the place however you like (extensions), but you don't knock down walls (modifications). When the landlord renovates, your furniture survives.
 
-In practice, Clean Core means:
-- Use only released SAP APIs (checked by the ABAP Test Cockpit)
-- Build extensions using RAP and CDS, not modifications
-- Use BADIs and extension points, not user exits or implicit enhancements
-- Test with ABAP Unit, not manual walkthrough
+SAP measures this with **clean core levels A to D**, which [replaced the earlier three-tier model in August 2025](https://news.sap.com/2025/08/extend-sap-s4hana-cloud-right-way-clean-clear/). Level A means only released APIs; level D means modifications and other techniques SAP doesn't recommend. Lesson 2 covers the levels in detail.
+
+In practice, clean core means:
+- Use only released SAP APIs (the compiler and the ABAP Test Cockpit check this)
+- Build extensions with CDS and RAP, not modifications
+- Use released BAdIs and extension points, not implicit enhancements
+- Automate tests with ABAP Unit
 
 ## What Happens to Your Classic ABAP Skills?
 
-Good news: most of what you learned transfers directly.
+Most of what you learned transfers directly.
 
 | Classic Skill | Still Useful? | How It Maps |
 |---|---|---|
-| Data types (C, I, N, STRING, etc.) | Yes | Same types, modern syntax for declarations |
-| Internal tables | Yes | Same concept, modern syntax (VALUE, FOR, REDUCE) |
-| Open SQL (SELECT, INSERT, etc.) | Yes | Now called "ABAP SQL" with enhanced syntax |
+| Data types (C, I, N, STRING, etc.) | Yes | Same types; inline declarations are more common |
+| Internal tables | Yes | Same concept, plus expressions (VALUE, FOR, REDUCE) |
+| Open SQL (SELECT, INSERT, etc.) | Yes | Now called "ABAP SQL"; host variables need `@` |
 | OOP (classes, interfaces) | Critical | RAP behavior is implemented in classes |
-| ABAP Debugger | Yes | Works in ADT with enhanced features |
-| ALV reporting | Partially | Replaced by CDS + Fiori Elements for new apps |
-| Function modules | Partially | Still exist on-premise, not in ABAP Cloud |
-| Dynpros / selection screens | No | Replaced entirely by Fiori Elements |
-| SE80 / SAP GUI development | No | Replaced entirely by ADT (Eclipse) |
+| ABAP Debugger | Yes | Works in ADT |
+| ALV reporting | Partially | Fiori elements list reports replace it for new apps |
+| Function modules | Partially | Still everywhere in classic systems; in ABAP Cloud you call released ones, or remote ones through RFC |
+| Dynpros / selection screens | No | Replaced by Fiori apps |
+| SE80 / SAP GUI development | No | Replaced by ADT |
 
 The bottom line: **your ABAP logic skills transfer. Your tooling and architecture knowledge needs updating.**
 
-## Common Mistakes
+## Common Misconceptions
 
-- **"I'll just keep using SE80"** — You can't. ABAP Cloud objects (CDS entities, RAP artifacts) can only be created in ADT. SE80 literally cannot display them.
-- **"Classic ABAP is dead"** — No. Millions of lines of Classic ABAP run in production today. But all NEW development on S/4HANA Cloud must use ABAP Cloud. On-premise systems will gradually adopt it too.
-- **"I need to learn a completely new language"** — No. It's still ABAP. The syntax is modernized (more concise, more expressive), but the core logic is the same. If you can write a LOOP and a SELECT, you can learn CDS and RAP.
-- **"RAP is just another framework that SAP will replace in 5 years"** — Unlikely. RAP is SAP's strategic programming model. CDS views have been stable since 2014. SAP is investing heavily in RAP tooling, including AI-assisted development with Joule.
+- **"I'll just keep using SE80."** ABAP Cloud objects — CDS view entities, behavior definitions, service definitions — are built in ADT. On SAP BTP and Public Edition there is no SAP GUI development at all.
+- **"Classic ABAP is dead."** No. Existing SAP systems run large amounts of classic custom code, and on S/4HANA Private Edition and on-premise it remains supported. But on SAP BTP and S/4HANA Cloud Public Edition, [ABAP Cloud is mandatory](https://pages.community.sap.com/topics/abap/abap-cloud-faq), and SAP recommends it for new code everywhere else.
+- **"I need to learn a new language."** No. The syntax is more expressive, but the core logic is the same. If you can write a LOOP and a SELECT, you can learn CDS and RAP.
+- **"RAP is just another framework SAP will replace."** RAP is SAP's programming model for ABAP Cloud. CDS itself has evolved: the original DDIC-based CDS views are now [labelled obsolete in SAP's documentation](https://github.com/SAP-samples/abap-cheat-sheets/blob/main/33_ABAP_Release_News.md) and superseded by CDS view entities, which is what this course uses. SAP keeps adding tooling around this stack, including AI assistance (Joule for developers) and ADT for VS Code — see Lessons 3 and 25.
 
 ## Key Takeaways
 
-- SAP moved from Classic ABAP to ABAP Cloud because cloud operation, Fiori, and HANA require a new architecture.
-- "Clean Core" means: don't modify SAP standard, extend through released APIs and well-defined extension points.
-- Your Classic ABAP skills (data types, internal tables, SQL, OOP) transfer directly. What changes is the tooling (ADT), the data layer (CDS), and the application framework (RAP).
-- This course takes you from Classic to Modern using the same TechMart examples, so the transition feels like an upgrade, not a restart.
+- SAP moved to ABAP Cloud because frequent cloud upgrades, Fiori and HANA need an architecture built on stable, released interfaces.
+- Clean core is now measured in levels A–D; everything in this course is level A.
+- Your ABAP logic skills transfer. The tools (ADT), the data layer (CDS) and the application framework (RAP) are what's new.
 
 ## Next Lesson
 
-In Lesson 2, we'll look at the **ABAP Cloud Development Model** in detail — what "released APIs" are, how the ABAP Test Cockpit enforces clean core rules, and the exact boundaries of what you can and can't do in ABAP Cloud. This is the rulebook for everything that follows.
+In Lesson 2, we'll look at the **ABAP Cloud development model** in detail: what released APIs and release contracts are, how the compiler and the ABAP Test Cockpit enforce the rules, and the exact boundaries of what you can and can't do. This is the rulebook for everything that follows.

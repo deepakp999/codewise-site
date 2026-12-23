@@ -12,53 +12,60 @@ next_slug: "what-are-cds-views"
 # OOP Refresher — Interfaces, Abstract Classes, and the RAP Connection
 
 ## What You'll Learn
-- Why OOP is the foundation of RAP (not optional — mandatory)
-- Interfaces in ABAP Cloud — the contract pattern
-- Abstract classes and method templates
-- How RAP behavior implementations use these OOP patterns
-- A preview of what RAP handler classes look like
+- Why OOP is the foundation of RAP
+- Interfaces — the contract pattern
+- Abstract classes and the template method pattern
+- How RAP behavior implementations use these patterns
+- A preview of a RAP handler class
 
 ## Why This Lesson Exists
 
-In the Classic course, you learned OOP as one of many approaches. You could write a report without classes. You could use function modules instead of methods. OOP was a best practice, not a requirement.
+In the Classic course, OOP was one approach among several. You could write a report without classes, or put reusable logic in a function module.
 
-In ABAP Cloud, **OOP is the only way to write executable code.** There are no reports (SE38), no function modules (SE37), no subroutines (FORM/ENDFORM). Everything is a class.
+In ABAP Cloud, **classes are where your code lives**. There are no executable programs, and no subroutines (`FORM`/`PERFORM`). You can still *call* function modules that SAP has released, and remote-enabled ones in other systems through RFC (Lesson 2), but you write your own logic in classes and interfaces.
 
-RAP takes this further. When you define a business object's behavior (validations, actions, determinations), the framework generates a class skeleton. You fill in the methods. The pattern is always the same: interface → class → method implementation.
+RAP takes this further. When you define a business object's behavior — validations, determinations, actions — ADT generates a class skeleton, and you fill in the methods. The pattern is always the same: a framework-defined contract, your class, your method bodies.
+
+All objects in this lesson are global classes and interfaces you can create in your package (with your two-character code instead of `TM` on the trial).
 
 ## Interfaces — The Contract
 
-An interface defines WHAT a class can do without saying HOW:
+An interface defines **what** a class can do, not **how**. It can also carry the types its methods need:
 
 ```abap
 INTERFACE zif_tm_calculator PUBLIC.
+  TYPES: BEGIN OF ty_item,
+           product_id TYPE c LENGTH 10,
+           quantity   TYPE i,
+           price      TYPE p LENGTH 8 DECIMALS 2,
+         END OF ty_item,
+         tt_items  TYPE STANDARD TABLE OF ty_item WITH EMPTY KEY,
+         ty_amount TYPE p LENGTH 15 DECIMALS 2.
+
   METHODS calculate_total
-    IMPORTING it_items       TYPE ztm_soitem_tab
-    RETURNING VALUE(rv_total) TYPE ztm_amount.
+    IMPORTING it_items        TYPE tt_items
+    RETURNING VALUE(rv_total) TYPE ty_amount.
 
   METHODS apply_discount
-    IMPORTING iv_percentage   TYPE decfloat34
-    CHANGING  cv_amount       TYPE ztm_amount.
+    IMPORTING iv_percentage TYPE decfloat34
+    CHANGING  cv_amount     TYPE ty_amount.
 ENDINTERFACE.
 ```
 
-Any class that implements this interface MUST provide these methods:
+Any class that implements the interface must implement both methods:
 
 ```abap
-CLASS zcl_tm_standard_calc DEFINITION PUBLIC FINAL
-  CREATE PUBLIC.
-
+CLASS zcl_tm_standard_calc DEFINITION PUBLIC FINAL CREATE PUBLIC.
   PUBLIC SECTION.
     INTERFACES zif_tm_calculator.
 ENDCLASS.
 
 CLASS zcl_tm_standard_calc IMPLEMENTATION.
   METHOD zif_tm_calculator~calculate_total.
-    rv_total = REDUCE ztm_amount(
-      INIT sum = CONV ztm_amount( 0 )
+    rv_total = REDUCE zif_tm_calculator=>ty_amount(
+      INIT total = CONV zif_tm_calculator=>ty_amount( 0 )
       FOR ls_item IN it_items
-      NEXT sum = sum + ( ls_item-quantity * ls_item-price )
-    ).
+      NEXT total = total + ls_item-quantity * ls_item-price ).
   ENDMETHOD.
 
   METHOD zif_tm_calculator~apply_discount.
@@ -67,137 +74,307 @@ CLASS zcl_tm_standard_calc IMPLEMENTATION.
 ENDCLASS.
 ```
 
-**Why this matters for RAP:** RAP behavior implementations follow this exact pattern. The framework defines the interface (what methods you must implement), and you provide the logic.
+Callers depend only on the interface, so you can swap the implementation without touching them:
+
+```abap
+DATA lo_calc TYPE REF TO zif_tm_calculator.
+lo_calc = NEW zcl_tm_standard_calc( ).
+
+DATA(lv_total) = lo_calc->calculate_total( VALUE #(
+  ( product_id = 'WIDGET-A' quantity = 5 price = '49.99' )
+  ( product_id = 'WIDGET-B' quantity = 3 price = '29.99' )
+  ( product_id = 'GADGET-X' quantity = 1 price = '199.99' ) ) ).
+
+lo_calc->apply_discount( EXPORTING iv_percentage = 10
+                         CHANGING  cv_amount     = lv_total ).
+```
+
+**Why this matters for RAP:** RAP works the same way. The framework fixes the method signatures (the contract); you supply the logic.
 
 ## Abstract Classes — Templates for Behavior
 
-An abstract class provides partial implementation — some methods are concrete, others are left for subclasses:
+An abstract class implements part of the logic and leaves the rest to subclasses. First, a small exception class for order errors:
 
 ```abap
-CLASS zcl_tm_order_processor DEFINITION PUBLIC ABSTRACT
-  CREATE PUBLIC.
-
+CLASS zcx_tm_order_error DEFINITION PUBLIC INHERITING FROM cx_static_check FINAL CREATE PUBLIC.
   PUBLIC SECTION.
+ENDCLASS.
+
+CLASS zcx_tm_order_error IMPLEMENTATION.
+ENDCLASS.
+```
+
+(ADT's exception class wizard generates more — a constructor with `textid` and `previous` — but the minimal form is enough here.)
+
+Now the template:
+
+```abap
+CLASS zcl_tm_order_processor DEFINITION PUBLIC ABSTRACT CREATE PUBLIC.
+  PUBLIC SECTION.
+    TYPES: BEGIN OF ty_order,
+             order_id    TYPE n LENGTH 10,
+             customer_id TYPE c LENGTH 10,
+             amount      TYPE p LENGTH 15 DECIMALS 2,
+           END OF ty_order,
+           ty_amount TYPE p LENGTH 15 DECIMALS 2.
+
     METHODS process_order FINAL
-      IMPORTING is_order TYPE ztm_salesorder
-      RAISING   cx_tm_order_error.
+      IMPORTING is_order           TYPE ty_order
+      RETURNING VALUE(rv_shipping) TYPE ty_amount
+      RAISING   zcx_tm_order_error.
 
   PROTECTED SECTION.
-    " Subclasses MUST implement these
+    " Subclasses must implement these
     METHODS validate_order ABSTRACT
-      IMPORTING is_order TYPE ztm_salesorder
-      RAISING   cx_tm_order_error.
+      IMPORTING is_order TYPE ty_order
+      RAISING   zcx_tm_order_error.
 
     METHODS calculate_shipping ABSTRACT
-      IMPORTING is_order        TYPE ztm_salesorder
-      RETURNING VALUE(rv_cost)  TYPE ztm_amount.
+      IMPORTING is_order       TYPE ty_order
+      RETURNING VALUE(rv_cost) TYPE ty_amount.
+
+  PRIVATE SECTION.
 ENDCLASS.
 
 CLASS zcl_tm_order_processor IMPLEMENTATION.
   METHOD process_order.
-    " Template method pattern — the framework calls this,
-    " but validate_order and calculate_shipping are YOUR code
+    " The fixed sequence lives here; the steps are the subclass's business
     validate_order( is_order ).
-    DATA(lv_shipping) = calculate_shipping( is_order ).
-    " ... continue processing
+    rv_shipping = calculate_shipping( is_order ).
   ENDMETHOD.
 ENDCLASS.
 ```
 
-**Why this matters for RAP:** RAP handler classes follow the template method pattern. The framework calls your methods at specific lifecycle points (on save, on modify, before action). You implement the business logic; the framework handles the plumbing.
+A concrete processor fills in the steps:
+
+```abap
+CLASS zcl_tm_domestic_processor DEFINITION PUBLIC FINAL
+  INHERITING FROM zcl_tm_order_processor CREATE PUBLIC.
+  PROTECTED SECTION.
+    METHODS validate_order REDEFINITION.
+    METHODS calculate_shipping REDEFINITION.
+  PRIVATE SECTION.
+ENDCLASS.
+
+CLASS zcl_tm_domestic_processor IMPLEMENTATION.
+  METHOD validate_order.
+    IF is_order-customer_id IS INITIAL.
+      RAISE EXCEPTION NEW zcx_tm_order_error( ).
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD calculate_shipping.
+    " Free shipping above 1,000 USD
+    rv_cost = COND #( WHEN is_order-amount > 1000 THEN 0 ELSE '9.90' ).
+  ENDMETHOD.
+ENDCLASS.
+```
+
+`process_order` is `FINAL`, so no subclass can change the sequence — only the steps. That's the **template method** pattern.
+
+**Why this matters for RAP:** the RAP runtime is the "template". It decides when your validation, determination or action method runs (on modify, on save, when an action is triggered); you implement the steps.
+
+## Try It: One Console Class
+
+```abap
+CLASS zcl_tm_oop_demo DEFINITION PUBLIC FINAL CREATE PUBLIC.
+  PUBLIC SECTION.
+    INTERFACES if_oo_adt_classrun.
+ENDCLASS.
+
+CLASS zcl_tm_oop_demo IMPLEMENTATION.
+  METHOD if_oo_adt_classrun~main.
+    DATA lo_calc TYPE REF TO zif_tm_calculator.
+    lo_calc = NEW zcl_tm_standard_calc( ).
+
+    DATA(lv_total) = lo_calc->calculate_total( VALUE #(
+      ( product_id = 'WIDGET-A' quantity = 5 price = '49.99' )
+      ( product_id = 'WIDGET-B' quantity = 3 price = '29.99' )
+      ( product_id = 'GADGET-X' quantity = 1 price = '199.99' ) ) ).
+    out->write( |Order total: { lv_total }| ).
+
+    lo_calc->apply_discount( EXPORTING iv_percentage = 10
+                             CHANGING  cv_amount     = lv_total ).
+    out->write( |After 10% discount: { lv_total }| ).
+
+    DATA(lo_processor) = NEW zcl_tm_domestic_processor( ).
+    TRY.
+        DATA(lv_shipping) = lo_processor->process_order(
+          VALUE #( order_id = '0000001001' customer_id = 'C001' amount = lv_total ) ).
+        out->write( |Shipping: { lv_shipping }| ).
+
+        lo_processor->process_order( VALUE #( order_id = '0000001002' amount = '50.00' ) ).
+      CATCH zcx_tm_order_error.
+        out->write( `Order 1002 rejected: customer missing` ).
+    ENDTRY.
+  ENDMETHOD.
+ENDCLASS.
+```
+
+### Output (illustrative; not executed)
+
+Worked out by hand: 5 × 49.99 + 3 × 29.99 + 199.99 = 539.91; minus the 10 percent discount = 485.919, rounded to two decimals.
+
+```text
+Order total: 539.91
+After 10% discount: 485.92
+Shipping: 9.90
+Order 1002 rejected: customer missing
+```
 
 ## The RAP Connection — A Preview
 
-Here's what a RAP behavior implementation class actually looks like. Don't worry about understanding every detail yet — we'll build this step by step in Module 3. The point is to see the OOP pattern:
+Here's the shape of a RAP behavior handler. It won't activate yet — it needs the business object `ZI_TM_SalesOrder` and its behavior definition from Lessons 14, 19 and 20 — but look at the pattern:
 
 ```abap
-" This class is GENERATED by the RAP framework
-" You fill in the method bodies
-CLASS lhc_salesorder DEFINITION INHERITING FROM
-  cl_abap_behavior_handler.
-
+" Local handler class inside the behavior pool of ZI_TM_SalesOrder.
+" ADT generates the definition from the behavior definition; you write the bodies.
+CLASS lhc_salesorder DEFINITION INHERITING FROM cl_abap_behavior_handler.
   PRIVATE SECTION.
-    " These methods are called by the framework
-    " Their signatures are defined by RAP, not by you
-    METHODS validate_customer FOR VALIDATE ON SAVE
+    METHODS validateCustomer FOR VALIDATE ON SAVE
       IMPORTING keys FOR SalesOrder~validateCustomer.
 
-    METHODS determine_total FOR DETERMINE ON MODIFY
-      IMPORTING keys FOR SalesOrder~determineTotal.
+    METHODS setInitialValues FOR DETERMINE ON MODIFY
+      IMPORTING keys FOR SalesOrder~setInitialValues.
 
-    METHODS approve_order FOR MODIFY
-      IMPORTING keys FOR ACTION SalesOrder~approve
-      RESULT result.
+    METHODS approve FOR MODIFY
+      IMPORTING keys FOR ACTION SalesOrder~approve RESULT result.
 ENDCLASS.
 
 CLASS lhc_salesorder IMPLEMENTATION.
-  METHOD validate_customer.
-    " YOUR business logic here
-    " Read the order data using EML
+  METHOD validateCustomer.
     READ ENTITIES OF ZI_TM_SalesOrder IN LOCAL MODE
       ENTITY SalesOrder
-        FIELDS ( customer_id )
+        FIELDS ( CustomerId )
         WITH CORRESPONDING #( keys )
       RESULT DATA(lt_orders).
 
-    LOOP AT lt_orders INTO DATA(ls_order).
-      IF ls_order-customer_id IS INITIAL.
-        APPEND VALUE #( %tky = ls_order-%tky ) TO failed-salesorder.
-        APPEND VALUE #( %tky = ls_order-%tky
-          %msg = new_message_with_text(
-            severity = if_abap_behv_message=>severity-error
-            text     = |Customer ID is required| )
-        ) TO reported-salesorder.
-      ENDIF.
+    LOOP AT lt_orders INTO DATA(ls_order) WHERE CustomerId IS INITIAL.
+      APPEND VALUE #( %tky = ls_order-%tky ) TO failed-salesorder.
+      APPEND VALUE #( %tky = ls_order-%tky
+                      %msg = new_message_with_text(
+                               severity = if_abap_behv_message=>severity-error
+                               text     = 'Customer ID is required' ) )
+        TO reported-salesorder.
     ENDLOOP.
   ENDMETHOD.
 
-  METHOD determine_total.
-    " Auto-calculate order total from line items
-    " ... implementation in Lesson 19
+  METHOD setInitialValues.
+    " Lesson 19
   ENDMETHOD.
 
-  METHOD approve_order.
-    " Change status to 'Approved'
-    " ... implementation in Lesson 20
+  METHOD approve.
+    " Lesson 20
   ENDMETHOD.
 ENDCLASS.
 ```
 
-See the pattern? 
+The generated class also has an authorization method; Lesson 14 shows the full skeleton. See the pattern:
 
-1. The class **inherits** from `cl_abap_behavior_handler` (an abstract class from the framework)
-2. The methods are **defined by the framework** (you don't choose the signatures)
-3. You **implement the body** — that's your business logic
-4. The framework **calls your methods** at the right time (on save, on modify, on action)
+1. The class **inherits** from `cl_abap_behavior_handler`, a framework class.
+2. The method **signatures come from the behavior definition**: `FOR VALIDATE ON SAVE`, `FOR DETERMINE ON MODIFY`, `FOR ACTION`.
+3. You **implement the bodies**.
+4. The framework **calls your methods** at the right moment.
 
-This is the interface/abstract-class/template-method pattern from OOP textbooks, applied at industrial scale.
+`IN LOCAL MODE` matters here: a handler reading or changing its *own* business object skips the authorization and feature-control checks that apply to outside callers. That's how a determination can set a read-only field.
 
 ## Key OOP Patterns You'll Use in RAP
 
-| OOP Pattern | Where It Appears in RAP |
+| OOP pattern | Where it appears in RAP |
 |---|---|
-| Interface implementation | Behavior handler implements framework-defined method signatures |
-| Template method | Framework calls your validation/determination/action methods |
-| Dependency injection | Test doubles replace real dependencies for unit testing |
-| Factory method | Factory actions create new BO instances |
-| Observer pattern | Determinations react to data changes (on modify triggers) |
+| Interface / contract | Handler method signatures are fixed by the behavior definition |
+| Template method | The RAP runtime decides when validations, determinations and actions run |
+| Dependency injection | Test doubles replace the database and the transactional buffer in unit tests (Lesson 23) |
+| Factory method | Factory actions create new instances (Lesson 20) |
+| Event reaction | Determinations react to field changes (`on modify`) |
 
 ## Common Mistakes
 
-- **"I'll skip OOP and learn RAP directly"** — RAP IS OOP. Every behavior implementation is a class. Every validation is a method. If interfaces and inheritance confuse you, go back to the Classic OOP lessons before continuing.
-- **Trying to use procedural code in behavior implementations** — You can't write `PERFORM` or `CALL FUNCTION` inside RAP handler methods. Everything is a method call on a class.
-- **Overcomplicating class hierarchies** — RAP keeps it simple: one handler class per entity, methods per behavior feature. Don't create deep inheritance trees. RAP doesn't need them.
-- **Ignoring the `LOCAL MODE` keyword** — When reading data inside a handler, you use `IN LOCAL MODE` to bypass authorization (you're already inside the BO). Forgetting this causes authorization failures.
+- **"I'll skip OOP and learn RAP directly."** Every behavior implementation is a class, and every validation is a method. If interfaces and inheritance are shaky, revisit the Classic OOP lessons first.
+- **Reaching for procedural habits in handlers.** `PERFORM` doesn't exist in ABAP Cloud. Put shared logic in private methods or a helper class.
+- **Deep class hierarchies.** RAP keeps it flat: one handler class per entity, one method per behavior feature.
+- **Forgetting `IN LOCAL MODE`** when a handler reads or changes its own BO — without it, the same checks as for an external caller apply.
+
+## Practice
+
+**1. Write `ZCL_TM_BULK_CALC`, another implementation of `ZIF_TM_CALCULATOR`, where items with a quantity of 5 or more get 10 percent off their line value. `apply_discount` works as in the standard calculator.**
+
+<details><summary>Show answer</summary>
+
+```abap
+CLASS zcl_tm_bulk_calc DEFINITION PUBLIC FINAL CREATE PUBLIC.
+  PUBLIC SECTION.
+    INTERFACES zif_tm_calculator.
+ENDCLASS.
+
+CLASS zcl_tm_bulk_calc IMPLEMENTATION.
+  METHOD zif_tm_calculator~calculate_total.
+    rv_total = REDUCE zif_tm_calculator=>ty_amount(
+      INIT total = CONV zif_tm_calculator=>ty_amount( 0 )
+      FOR ls_item IN it_items
+      NEXT total = total + COND zif_tm_calculator=>ty_amount(
+                             WHEN ls_item-quantity >= 5
+                             THEN ls_item-quantity * ls_item-price * 9 / 10
+                             ELSE ls_item-quantity * ls_item-price ) ).
+  ENDMETHOD.
+
+  METHOD zif_tm_calculator~apply_discount.
+    cv_amount = cv_amount * ( 1 - iv_percentage / 100 ).
+  ENDMETHOD.
+ENDCLASS.
+```
+
+For the demo order, WIDGET-A becomes 5 × 49.99 × 0.9 = 224.955, stored as 224.96, so the total is 514.92 (illustrative; not executed). Swap `NEW zcl_tm_standard_calc( )` for `NEW zcl_tm_bulk_calc( )` in the demo class — nothing else changes, which is the point of the interface.
+
+</details>
+
+**2. Add `ZCL_TM_EXPRESS_PROCESSOR`: it rejects orders with an amount of zero or less and always charges 19.90 shipping.**
+
+<details><summary>Show answer</summary>
+
+```abap
+CLASS zcl_tm_express_processor DEFINITION PUBLIC FINAL
+  INHERITING FROM zcl_tm_order_processor CREATE PUBLIC.
+  PROTECTED SECTION.
+    METHODS validate_order REDEFINITION.
+    METHODS calculate_shipping REDEFINITION.
+  PRIVATE SECTION.
+ENDCLASS.
+
+CLASS zcl_tm_express_processor IMPLEMENTATION.
+  METHOD validate_order.
+    IF is_order-amount <= 0.
+      RAISE EXCEPTION NEW zcx_tm_order_error( ).
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD calculate_shipping.
+    rv_cost = '19.90'.
+  ENDMETHOD.
+ENDCLASS.
+```
+
+</details>
+
+**3. A behavior definition contains `validation validateStatus on save { field Status; }` for the entity alias `SalesOrder`. Write the method declaration ADT will generate in the handler class.**
+
+<details><summary>Show answer</summary>
+
+```abap
+METHODS validateStatus FOR VALIDATE ON SAVE
+  IMPORTING keys FOR SalesOrder~validateStatus.
+```
+
+The keyword pair `FOR VALIDATE ON SAVE` and the `IMPORTING keys FOR <alias>~<name>` form follow directly from the BDEF line.
+
+</details>
 
 ## Key Takeaways
 
-- In ABAP Cloud, OOP is mandatory — there's no procedural alternative.
-- Interfaces define contracts (what methods must exist). RAP uses this pattern for behavior implementations.
-- Abstract classes provide templates. RAP handler classes inherit from `cl_abap_behavior_handler` and implement framework-defined methods.
-- RAP behavior implementation = OOP template method pattern. The framework calls your methods; you provide the business logic.
-- You don't need advanced OOP (multiple inheritance, design patterns beyond the basics). RAP keeps the class structure simple and predictable.
+- In ABAP Cloud you write your logic in classes; you can call released and remote function modules, but you don't build programs or subroutines.
+- Interfaces fix contracts, abstract classes fix sequences. RAP handlers combine both: the framework owns the signatures and the timing, you own the bodies.
+- `IN LOCAL MODE` lets a BO's own handlers bypass the checks meant for outside callers.
 
 ## Next Lesson
 
-With your environment set up, modern syntax mastered, and OOP refreshed, it's time to dive into **CDS Views** — the data modeling layer of modern ABAP. In Lesson 6, we'll create our first CDS view entity, modeling TechMart's product catalog. This is where Classic DDIC views get replaced by something far more powerful.
+With your environment set up, modern syntax in hand and OOP refreshed, it's time for **CDS** — the data modeling layer of modern ABAP. In Lesson 6, we'll create TechMart's product table and our first CDS view entity.

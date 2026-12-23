@@ -1,6 +1,6 @@
 ---
 title: "The ABAP Cloud Development Model — Rules, Released APIs, and Clean Core"
-description: "Learn the ABAP Cloud development model, understand released APIs, the ABAP Test Cockpit, and the clean core extensibility levels that govern modern SAP development."
+description: "Learn the ABAP Cloud development model, understand released APIs and release contracts, how the compiler and ABAP Test Cockpit enforce the rules, and the clean core levels A to D."
 order: 2
 module: "modern-abap-landscape"
 module_title: "The Modern ABAP Landscape"
@@ -13,173 +13,188 @@ next_slug: "setting-up-adt"
 
 ## What You'll Learn
 - What the ABAP Cloud development model is and where it applies
-- What "released APIs" are and why they matter
-- How the ABAP Test Cockpit (ATC) enforces the rules
-- The clean core extensibility levels (A through D)
-- What you CAN and CAN'T do in ABAP Cloud
+- What released APIs and release contracts (C0–C3) are
+- How the compiler and the ABAP Test Cockpit (ATC) enforce the rules
+- The clean core levels A to D, and which ones exist on which edition
+- What you can and can't do in ABAP Cloud
 
 ## The Rulebook
 
-In Classic ABAP, you could do almost anything. Access any SAP table. Call any function module. Modify standard includes. It worked, but it created a maintenance nightmare — every SAP upgrade could break your custom code.
+In Classic ABAP, you could do almost anything: read any SAP table, call any function module, modify standard includes. It worked, but every SAP upgrade could break your custom code.
 
-ABAP Cloud is the opposite approach: **you can only use what SAP explicitly allows.**
+ABAP Cloud is the opposite approach: **you can only use what SAP explicitly releases.**
 
-Think of it as the difference between a wild-west town and a gated community. In the wild west (Classic ABAP), you build wherever you want, however you want. In the gated community (ABAP Cloud), there are building codes, approved contractors, and a homeowners' association (the ABAP Test Cockpit) that checks everything.
+Think of it as the difference between a wild-west town and a gated community. In the wild west (Classic ABAP), you build wherever you want. In the gated community (ABAP Cloud), there are building codes — and the inspector is built into the compiler.
 
 ## Where Does ABAP Cloud Apply?
 
-ABAP Cloud is mandatory in:
-- **SAP BTP ABAP Environment** — the cloud-only ABAP runtime
-- **S/4HANA Cloud Public Edition** — SAP's SaaS offering
+According to [SAP's ABAP Cloud FAQ](https://pages.community.sap.com/topics/abap/abap-cloud-faq):
 
-ABAP Cloud is optional (but recommended) in:
-- **S/4HANA Cloud Private Edition** — hosted cloud, customer-managed
-- **S/4HANA On-Premise** — traditional installation
+| Product | ABAP Cloud |
+|---|---|
+| SAP BTP ABAP environment (SAP's developer site now lists it as [SAP Business AI Platform, ABAP environment](https://developers.sap.com/topics/technology-platform-sap-business-technology-platform-sap-business-ai-platform-abap-environment/)) | Mandatory, all releases |
+| SAP S/4HANA Cloud Public Edition | Mandatory (for new customers since 2208) |
+| SAP S/4HANA Cloud Private Edition and S/4HANA on-premise | Recommended, not mandatory |
 
-TechMart is migrating to S/4HANA Cloud, so ABAP Cloud is mandatory for us. But even if your company is on-premise, learning ABAP Cloud now means your code is future-proof.
+TechMart is moving to Public Edition, so ABAP Cloud is mandatory for us. Even on-premise, writing ABAP Cloud now keeps your code upgrade-safe.
 
 ## Released APIs — The Core Concept
 
-In Classic ABAP, if you needed customer data, you might write:
+In Classic ABAP, if you needed country data, you might read the SAP table directly:
 
 ```abap
-" Classic approach — WORKS, but NOT cloud-safe
-SELECT * FROM kna1 INTO TABLE @DATA(lt_customers)
-  WHERE land1 = 'US'.
+" Classic ABAP: works in a classic system, but T005 is not released
+SELECT * FROM t005 INTO TABLE @DATA(lt_t005).
 ```
 
-This accesses `KNA1` directly — an SAP internal table. If SAP restructures this table in a future release, your code breaks.
+In ABAP Cloud, this line is a **syntax error**: the object can't even be activated. As [SAP Learning shows with exactly this table](https://learning.sap.com/courses/practicing-clean-core-extensibility-for-sap-s-4hana-cloud/exploring-released-apis_d80ce197-097e-4e7b-8696-b960738089c7), ADT tells you that T005 isn't released and suggests the released CDS entity `I_COUNTRY` instead.
 
-In ABAP Cloud, you use a **released API** instead:
+The ABAP Cloud way is to read a **released** CDS view. SAP's own [ABAP for Cloud Development cheat sheet](https://github.com/SAP-samples/abap-cheat-sheets/blob/main/19_ABAP_for_Cloud_Development.md) uses the time zone view:
 
 ```abap
-" ABAP Cloud approach — uses a released CDS view
-SELECT * FROM I_Customer INTO TABLE @DATA(lt_customers)
-  WHERE Country = 'US'.
+" ABAP Cloud: I_Timezone is a released CDS view
+SELECT SINGLE * FROM i_timezone
+  WHERE TimeZoneID = 'EST'
+  INTO @DATA(ls_timezone).
 ```
 
-`I_Customer` is a CDS view released by SAP. SAP guarantees its interface stability. Even if SAP restructures the underlying tables, `I_Customer` continues to work.
+SAP guarantees that a released view keeps its interface, even if the tables underneath change.
 
-**How to know if something is released:** In ADT, every SAP object has an "API State" property. If it says `Released` with a stability contract (C1 = use in cloud, C2 = use in key user extensibility), it's safe to use. If it doesn't, it's off-limits in ABAP Cloud.
+### Release contracts
 
-### Expected Output (API State in ADT)
+Every released object carries a **release contract** that says what you may do with it. SAP describes four ([SAP blog on C0 extensibility](https://community.sap.com/t5/technology-blog-posts-by-sap/c0-developer-extensibility-for-cds-data-models/ba-p/13546971)):
 
-When you open a released CDS view in ADT, you'll see:
+| Contract | Meaning |
+|---|---|
+| **C0** | Stable extension point: you may *extend* the object (for example, add fields) |
+| **C1** | Stable for *system-internal use*: you may call or read it from your own code in the same system |
+| **C2** | Stable for use as a *remote API* (for example, an OData or SOAP service called from outside) |
+| **C3** | For managing configuration content |
 
-```
-Properties:
-  API State: Released
-  Stability Contract: C1 (Use in Cloud Development)
-  Visibility: Public
-  Release State: Released
-```
+For everyday development, C1 is the one you check. A C1 release also has a visibility setting; the one that matters to us is **Use in Cloud Development**, which makes the object usable in ABAP Cloud code.
 
-If you try to use an unreleased object, the ATC flags it immediately.
+### How to check an object's release state
 
-## The ABAP Test Cockpit (ATC) — Your Gatekeeper
+- In ADT, open the object, go to the **Properties** view and choose **API State**. It shows the release contracts and their state. SAP's cheat sheet walks through this for the class `CL_ABAP_RANDOM_INT`, which is released under C1, and SAP's [BAPI wrapper tutorial](https://developers.sap.com/tutorials/abap-s4hanacloud-purchasereq-create-wrapper.html) shows the same tab when *you* release an object: you add the contract "Use System-Internally (Contract C1)" and tick **Use in Cloud Development**.
+- In the Project Explorer, the **Released Objects** tree lists what's released in your system.
+- The [SAP Business Accelerator Hub](https://api.sap.com) (formerly "SAP API Business Hub") lists released APIs, CDS views, RAP business object interfaces, events and BAdIs for discovery.
 
-The ATC is a static code analysis tool. In ABAP Cloud, it runs automatically and **blocks transport** if your code violates the rules.
+## Two Gatekeepers: The Compiler and the ATC
 
-Key checks the ATC performs:
-- **Released API check** — Did you use only released objects?
-- **Obsolete syntax check** — Did you use deprecated statements?
-- **Clean ABAP check** — Does your code follow naming conventions and best practices?
+**1. The syntax check.** In ABAP Cloud, using an unreleased API, a forbidden statement or a forbidden object type is a syntax error or warning, and errors block activation. You find out while typing, not months later.
 
 ```abap
-" This code will FAIL the ATC in ABAP Cloud:
-DATA: lv_name TYPE c LENGTH 30.       " Obsolete: use CHARACTER or STRING
-MOVE lv_input TO lv_name.             " Obsolete: use assignment operator
-CALL FUNCTION 'BAPI_CUSTOMER_GETLIST'. " Not released for cloud
-SELECT * FROM kna1.                    " Not released for cloud
-
-" This code will PASS the ATC:
-DATA(lv_name) = lv_input.                      " Inline declaration
-SELECT * FROM I_Customer INTO TABLE @DATA(lt).  " Released CDS view
+" Inside a class whose ABAP language version is "ABAP for Cloud Development".
+" Each marked line is flagged by the syntax check (an error or a warning).
+DATA(lv_count) = 1.
+MOVE 2 TO lv_count.                            " invalid: use lv_count = 2.
+SELECT * FROM t005 INTO TABLE @DATA(lt_t005).  " T005 is not released
+DATA(lv_today) = sy-datum.                     " date/time sy fields must not be used
+WRITE 'Hello'.                                 " classic list output is not allowed
 ```
 
-Think of the ATC as the compiler for cloud-readiness. You wouldn't ship code that doesn't compile. In ABAP Cloud, you can't ship code that doesn't pass ATC.
+All four come from SAP's [ABAP for Cloud Development cheat sheet](https://github.com/SAP-samples/abap-cheat-sheets/blob/main/19_ABAP_for_Cloud_Development.md), whose demo class shows "several syntax errors and warnings": `MOVE` and `WRITE` are invalid statements, T005 is not released, and the `sy-datum`/`sy-uzeit` fields should not be used. Note what is *not* on the list: `DATA lv_name TYPE c LENGTH 30` is perfectly valid ABAP Cloud.
 
-## Clean Core Extensibility Levels
+**2. The ABAP Test Cockpit (ATC).** The ATC runs static checks — performance, security, robustness, and ABAP Unit tests — on top of the syntax check. In the SAP BTP ABAP environment it uses the SAP-delivered check variant **`ABAP_CLOUD_DEVELOPMENT_DEFAULT`**, and the system [automatically blocks the release of a transport](https://community.sap.com/t5/technology-blog-posts-by-sap/usage-of-abap-test-cockpit-atc-for-developments-in-sap-btp-abap-environment/ba-p/13575890) that has priority 1 or 2 findings. Priority 3 findings only produce a notification. Run it yourself first: right-click a package → **Run As → ABAP Test Cockpit**.
 
-SAP introduced a graduated model for classifying custom code. This helps companies plan their migration:
+On Private Edition and on-premise, where classic ABAP is still allowed, the check variant **`ABAP_CLOUD_READINESS`** shows how far classic code is from ABAP Cloud.
 
-**Level A — Fully Cloud-Ready**
-- Uses only released APIs (C1 contract)
-- Built with ABAP Cloud, CDS, and RAP
-- Upgrade-safe, no risk during quarterly updates
-- *This is what we build in this course*
+## Clean Core Levels A to D
 
-**Level B — Stable Classic**
-- Uses documented, generally stable SAP APIs
-- Not officially released, but unlikely to break
-- Acceptable with governance sign-off
-- Requires monitoring during upgrades
+In August 2025, SAP [replaced its three-tier extensibility model with four clean core levels](https://news.sap.com/2025/08/extend-sap-s4hana-cloud-right-way-clean-clear/):
 
-**Level C — Risky Classic**
-- Accesses SAP internal objects
-- Meaningful upgrade risk
-- Should be on a remediation roadmap
+| Level | What it allows | Risk |
+|---|---|---|
+| **A** | Only publicly released, stable interfaces with formal stability contracts: ABAP Cloud on-stack, or side-by-side on SAP BTP | Upgrade-safe |
+| **B** | Level A, plus SAP's documented **classic APIs** (for example, many BAPIs) | Generally upgrade-stable |
+| **C** | Access to SAP **internal objects**, for legacy scenarios | Needs checking at each upgrade |
+| **D** | Not recommended: modifications, write access to SAP tables, implicit enhancements | Highest risk |
 
-**Level D — Dangerous**
-- Modifications to SAP standard code
-- Implicit enhancements, direct writes to SAP tables
-- Severe upgrade risk
-- Should have a retirement timeline
+Which levels can you even reach? [SAP's ABAP platform 2025 blog](https://community.sap.com/t5/enterprise-resource-planning-blog-posts-by-sap/abap-platform-in-sap-s-4hana-cloud-private-edition-and-sap-s-4hana-2025/ba-p/14289979) puts it simply: ABAP Cloud is level A; classic ABAP covers B, C and D. Since ABAP Cloud is mandatory on SAP BTP and Public Edition, **only level A exists there**. Levels B to D apply to Private Edition and on-premise systems, where the ATC now has checks that classify custom code by level.
 
-TechMart's goal: all new development at Level A, existing code assessed and migrated from C/D → A/B over time.
+For TechMart on Public Edition, the plan is simple: everything is level A. If TechMart also kept an on-premise system, its old custom code would be assessed with the ATC and moved towards A or B over time.
 
-## What You CAN'T Do in ABAP Cloud
+## What You Can't Do in ABAP Cloud
 
 These Classic ABAP features are not available:
+- SAP GUI development (SE80, SE38, SE37, SE11) and executable programs (reports)
+- Dynpros, selection screens and classic list output (`WRITE`)
+- Subroutines (`FORM`/`PERFORM`)
+- Reading unreleased SAP tables or views, or calling unreleased classes and function modules
+- Other statements SAP lists as invalid in the restricted language scope, such as `DESCRIBE TABLE`, `READ REPORT` and `BREAK-POINT`, and additions such as `USING CLIENT` ([cheat sheet](https://github.com/SAP-samples/abap-cheat-sheets/blob/main/19_ABAP_for_Cloud_Development.md))
+- Date and time system fields such as `sy-datum` and `sy-uzeit` (use `cl_abap_context_info`, Lesson 3)
 
-```abap
-" NOT available in ABAP Cloud:
-" - SE80, SE38, SE37, SE11 (SAP GUI transactions)
-" - CALL FUNCTION (classic function modules)
-" - FORM/ENDFORM (subroutines)
-" - WRITE statements (classic list output)
-" - Dynpro programming (MODULE, PBO, PAI)
-" - Direct access to unreleased SAP tables
-" - Classic BAdI calls (use new BAdI framework)
-" - EXEC SQL (native SQL)
-" - Memory export/import (EXPORT TO MEMORY)
-```
+Function modules aren't banned as such: you can call **released** ones, and you can call remote-enabled function modules in another system through an RFC destination — SAP has a [tutorial that calls a BAPI by RFC from the BTP ABAP environment](https://developers.sap.com/tutorials/abap-environment-test-rfc.html).
 
-## What You CAN Do in ABAP Cloud
+## What You Can Do
 
 Everything you need for modern application development:
+- CDS view entities for data modeling
+- RAP business objects for transactional apps
+- ABAP classes and interfaces
+- ABAP SQL on your own tables and on released CDS views
+- ABAP Unit tests
+- Released APIs, released BAdIs and C0 extension points
+- Exception handling, string processing, internal tables with modern syntax
+- HTTP clients and RFC through released classes and communication arrangements
+
+## Practice
+
+These exercises use a console class (Lesson 3 shows how to create and run one). Assume the class's ABAP language version is ABAP for Cloud Development.
+
+**1. This method body won't activate in ABAP Cloud. Rewrite it so it does.**
 
 ```abap
-" Available in ABAP Cloud:
-" - CDS view entities (data modeling)
-" - RAP business objects (transactional apps)
-" - ABAP classes and interfaces (OOP)
-" - Modern ABAP SQL (enhanced Open SQL)
-" - ABAP Unit tests
-" - Released SAP APIs and extension points
-" - Released BADIs
-" - Background processing (via released APIs)
-" - Exception handling (TRY/CATCH)
-" - String processing, date/time functions
-" - Internal tables with modern syntax
-" - HTTP/REST client (via released classes)
+DATA(lv_total) = 0.
+MOVE 100 TO lv_total.
+DATA(lv_today) = sy-datum.
+WRITE lv_total.
 ```
 
-## Common Mistakes
+<details><summary>Show answer</summary>
 
-- **"Released APIs don't cover my use case"** — This is sometimes true in early adoption. SAP releases new APIs with each quarterly update. Check the SAP API Business Hub for the latest. If your API truly doesn't exist, Level B (stable classic) is acceptable with governance sign-off.
-- **"ATC is just a recommendation I can ignore"** — In ABAP Cloud, ATC violations block transport. You literally cannot deploy non-compliant code. On-premise, it's configurable — but treat it as mandatory.
-- **"I'll learn clean core later"** — Every line of non-compliant code you write today is technical debt tomorrow. Start clean, stay clean.
-- **Confusing ABAP Cloud with SAP BTP** — ABAP Cloud is a development model (a set of rules). SAP BTP is a platform. You can use ABAP Cloud on BTP, on S/4HANA Cloud, and on S/4HANA on-premise. They're different things.
+```abap
+CLASS zcl_tm_cloud_rules DEFINITION PUBLIC FINAL CREATE PUBLIC.
+  PUBLIC SECTION.
+    INTERFACES if_oo_adt_classrun.
+ENDCLASS.
+
+CLASS zcl_tm_cloud_rules IMPLEMENTATION.
+  METHOD if_oo_adt_classrun~main.
+    DATA(lv_total) = 0.
+    lv_total = 100.                                       " assignment operator, not MOVE
+    DATA(lv_today) = cl_abap_context_info=>get_system_date( ). " released API, not sy-datum
+    out->write( |Total { lv_total } on { lv_today DATE = ISO }| ). " console output, not WRITE
+  ENDMETHOD.
+ENDCLASS.
+```
+
+`MOVE`, `sy-datum` and `WRITE` are all flagged in SAP's ABAP for Cloud Development cheat sheet. Remember to replace `TM` in the class name with your own two-character code on the shared trial (Lesson 3).
+
+</details>
+
+**2. A colleague says: "The ATC is just advice — I'll release my transport anyway." What actually happens in the BTP ABAP environment if the ATC finds a priority 1 issue?**
+
+<details><summary>Show answer</summary>
+
+The transport release is blocked automatically. Priority 1 and 2 findings block it; priority 3 findings only produce a notification. And anything that is a syntax error — such as reading an unreleased table — never gets that far, because the object can't be activated.
+
+</details>
+
+**3. TechMart's on-premise system has a report that writes directly to an SAP standard table. Which clean core level is that, and could the same code exist in S/4HANA Cloud Public Edition?**
+
+<details><summary>Show answer</summary>
+
+Write access to SAP tables is level D. It can't exist in Public Edition: ABAP Cloud is mandatory there, so only level A code is possible. The fix is to use a released API (for example, a released RAP business object interface) for the change.
+
+</details>
 
 ## Key Takeaways
 
-- ABAP Cloud restricts you to released APIs — SAP's guarantee of upgrade stability.
-- The ABAP Test Cockpit (ATC) enforces these rules automatically and blocks non-compliant code from transport.
-- Clean Core extensibility ranges from Level A (fully cloud-ready) to Level D (dangerous modifications). Aim for Level A.
-- You lose classic tools (SE80, function modules, dynpros) but gain a safer, more productive development model.
-- This course builds everything at Level A — fully cloud-ready, fully upgrade-safe.
+- ABAP Cloud restricts you to released APIs. Release contracts say how: C0 extend, C1 use in the system, C2 remote API, C3 configuration content.
+- Unreleased APIs are syntax errors; the ATC (`ABAP_CLOUD_DEVELOPMENT_DEFAULT`) adds further checks and blocks transports with priority 1–2 findings.
+- Clean core levels A–D replaced the three-tier model in August 2025. On SAP BTP and Public Edition only level A exists.
 
 ## Next Lesson
 
-In Lesson 3, we'll **set up your development environment** — install Eclipse, add ABAP Development Tools (ADT), connect to a free SAP BTP ABAP Environment trial, and write your first "Hello World" in ABAP Cloud. The tooling shift from SE80 to ADT is the first thing you'll feel as a Classic developer.
+In Lesson 3, we'll **set up your development environment**: install Eclipse and ADT (and look at ADT for VS Code), connect to the free SAP BTP ABAP environment trial, and write your first ABAP Cloud class.

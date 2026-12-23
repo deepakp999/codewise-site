@@ -75,6 +75,7 @@ def main():
             errors.append(f"{cid}: author must be an object with a name")
 
         lessons = [l for m in meta.get("modules", []) for l in m.get("lessons", [])]
+        module_of = {l["slug"]: m for m in meta.get("modules", []) for l in m.get("lessons", [])}
         if course.get("lessonCount") != len(lessons):
             errors.append(f"{cid}: courses.json says {course.get('lessonCount')} lessons, _meta.json lists {len(lessons)}")
         slugs = [l["slug"] for l in lessons]
@@ -99,6 +100,11 @@ def main():
             for key in REQUIRED:
                 if key not in fm:
                     errors.append(f"{where}: frontmatter missing '{key}'")
+            mod = module_of[lesson["slug"]]
+            if fm.get("module") != mod.get("id"):
+                errors.append(f"{where}: module '{fm.get('module')}' should be '{mod.get('id')}' as in _meta.json")
+            if fm.get("module_title") != mod.get("title"):
+                warnings.append(f"{where}: module_title differs from _meta.json ('{mod.get('title')}')")
             if str(fm.get("order")) != str(i + 1):
                 warnings.append(f"{where}: order {fm.get('order')} but position {i + 1} in _meta.json")
             want_prev = slugs[i - 1] if i > 0 else None
