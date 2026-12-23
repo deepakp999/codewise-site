@@ -1,10 +1,10 @@
 ---
 title: "Agentic AI, Sovereign AI, and What's Coming — A Leader's Horizon Scan"
-description: "A grounded look at emerging AI trends — agentic AI, multimodal capabilities, sovereign AI, physical AI — and what they mean for enterprise strategy in the next 2-3 years."
+description: "Where AI agents really stand in the enterprise, the open standards behind them (MCP and A2A), the controls a leader should insist on before an agent can act, and why sovereign AI matters for companies working in the EU and India."
 order: 25
 module: "ai-execution"
 module_title: "Execution, Measurement, and Scaling"
-tags: ["agentic ai", "sovereign ai", "multimodal ai", "physical ai", "ai trends", "future of ai"]
+tags: ["agentic ai", "ai agents", "mcp", "a2a", "agent governance", "sovereign ai", "ai trends"]
 prev_slug: "scaling-ai"
 next_slug: "your-first-90-days"
 ---
@@ -12,117 +12,138 @@ next_slug: "your-first-90-days"
 # Agentic AI, Sovereign AI, and What's Coming — A Leader's Horizon Scan
 
 ## What You'll Learn
-- The four emerging AI trends that matter most for enterprise strategy
-- What's hype, what's real, and what's between
-- How each trend amplifies the importance of data readiness
-- Strategic implications for the next 2–3 years
+- What an AI agent is, and how far enterprises have actually got with them
+- The two open standards (MCP and A2A) that let agents reach your systems and each other, explained without jargon
+- Six controls to put in place before any agent is allowed to act on its own
+- Why sovereign AI is becoming a practical question for companies in the EU and India
 
 ## The Meridian Story
 
-In a strategic planning session, Sarah (CEO) asked the team a forward-looking question: "What should we be watching that isn't on our current roadmap? What might be table stakes in two years that we'd want to be prepared for?"
+With invoice processing in production, the accounts payable team came to Priya (CTO) with a bigger idea. "The tool reads invoices well. What it can't do is chase the exceptions: the invoice that doesn't match its purchase order, the supplier who quoted the wrong order number. Could an agent look up the order in SAP, draft the email to the supplier, and close the case when the answer comes back?"
 
-This kind of horizon scanning isn't speculation — it's strategic preparation. Capabilities that seem distant today often become operational expectations faster than expected. Leaders who track emerging trends can position their organizations to adapt rather than react.
+Priya brought it to the leadership meeting. Sarah (CEO) liked the ambition. David (CFO) asked the question he always asks: "What does it cost us if it goes wrong?" Elena (General Counsel) asked a newer one: "When it sends an email, whose name is on it, and who answers for it?"
 
-## Trend 1: Agentic AI
+A chatbot answers; an agent acts. That shift changes what leaders need to decide.
 
-**What it is:** AI systems that can plan and execute multi-step tasks with a degree of autonomy. Instead of answering a question, an agent might research a topic, draft a document, schedule meetings, send communications, and follow up — all from a single high-level instruction.
+## What an Agent Is (and Isn't)
 
-**Where it stands today:** Early enterprise adoption. Agentic capabilities exist in commercial tools, but production-grade enterprise deployment is still maturing. PwC's 2026 predictions identify agentic workflows as a significant emerging opportunity, with the caveat that organizations need clear governance and human oversight ([PwC 2026](https://www.pwc.com/us/en/tech-effect/ai-analytics/ai-predictions.html)).
+An **AI agent** is software that takes a goal, breaks it into steps, uses tools to carry them out (search a system, update a record, send a message), checks the result and carries on. Three things separate it from the AI covered earlier in this course:
 
-**Strategic implications:**
-- Agents can handle workflows that span multiple systems and require sequential decisions — areas previously difficult to automate
-- The data demands for agentic systems are even higher than for supervised AI: agents need real-time, accurate, well-governed data to make autonomous decisions
-- Governance becomes more critical, not less. Autonomous action requires robust oversight frameworks
-- Roles evolve: humans shift from doing the work to designing and supervising agent workflows
+| | Chatbot or assistant | Agent |
+|---|---|---|
+| What it produces | An answer or a draft | A completed task |
+| Who acts | A person, after reading the output | The software, inside your systems |
+| Main risk | A wrong answer someone might believe | A wrong action that has already happened |
 
-**What to watch:** Track how peers in your industry are piloting agentic capabilities. Identify 1–2 workflows where agentic AI might be valuable — typically multi-step processes that span systems and require coordination.
+That last row is why agents need their own governance: a wrong draft is caught when someone reads it, but a wrong payment or email may not be.
 
-## Trend 2: Multimodal AI
+## Where Adoption Actually Stands
 
-**What it is:** AI systems that work across multiple types of input and output — text, images, audio, video, structured data — in unified ways. A multimodal system might analyze a video, generate a written summary, create accompanying charts, and answer follow-up questions about all of it.
+The honest picture at the end of 2026 is "growing fast in larger firms, still early for most."
 
-**Where it stands today:** Rapidly maturing. Major AI providers offer multimodal capabilities. Enterprise applications are emerging, particularly in fields involving rich media (manufacturing, healthcare imaging, media, retail).
+- McKinsey's *The state of AI in 2026* (August 2026) found that the share of large organizations (over $1 billion in revenue) scaling agents in at least one function rose from 27% to 40% in a year, while smaller organizations stayed flat at 22% ([McKinsey, Aug 2026](https://www.mckinsey.com/capabilities/quantumblack/our-insights/the-state-of-ai)).
+- Deloitte's *State of AI in the Enterprise* (January 2026) found 23% of companies using agentic AI at least moderately, with 74% expecting to within two years. Only 21% said they had a mature governance model for autonomous agents ([Deloitte, Jan 2026](https://www.deloitte.com/content/dam/assets-shared/docs/about/2025/state-of-ai-2026-global.pdf)).
+- By Deloitte's October 2026 edition, 40% of enterprises allowed AI systems to take decisions or actions without human approval, at least to a moderate degree, and 23% said accountability is unclear when an AI system causes a negative outcome ([Deloitte, Oct 2026](https://www.deloitte.com/us/en/about/press-room/enterprise-ai-enters-an-roi-reckoning.html)).
 
-**Strategic implications:**
-- Many enterprise data sources have been underutilized because they're in non-text formats: meeting recordings, security camera footage, manufacturing imagery, training videos
-- Multimodal capabilities can unlock value from these previously hard-to-analyze sources
-- Data infrastructure expands to include unstructured media, not just text and structured data
+Together they show the gap this lesson is about: autonomy is arriving faster than the governance around it.
 
-**What to watch:** Identify high-volume non-text data your organization generates that might benefit from multimodal analysis (call center recordings, video communications, visual records).
+## The Plumbing: MCP and A2A in Plain Language
 
-## Trend 3: Sovereign AI
+Agents need to reach your systems, and sometimes other agents. Until recently every connection was custom-built; two open standards now do most of that job.
 
-**What it is:** AI capabilities that organizations or governments control end-to-end — running on their infrastructure, using models they control, with data that doesn't leave their environment. The driver: data sovereignty, regulatory compliance, and reduced vendor dependency.
+**MCP (Model Context Protocol): agent to tools and data.** Think of it as a universal adapter. A system that offers an "MCP server" can be used by any AI application that speaks MCP, instead of needing a separate integration for each one. Anthropic created MCP and contributed it to the Linux Foundation's **Agentic AI Foundation (AAIF)** when the foundation launched on 9 December 2025, alongside Block's goose agent framework and OpenAI's AGENTS.md convention. At launch the Linux Foundation counted more than 10,000 published MCP servers, with MCP supported in Claude, ChatGPT, Gemini, Microsoft Copilot, Cursor and VS Code ([Linux Foundation, Dec 2025](https://www.linuxfoundation.org/press/linux-foundation-announces-the-formation-of-the-agentic-ai-foundation)).
 
-**Where it stands today:** Growing interest, particularly in regulated industries (financial services, healthcare, government) and in regions with strong data sovereignty regulations. Open-source models have made sovereign AI more practical than it was 2 years ago.
+**A2A (Agent2Agent): agent to agent.** Where MCP connects an agent to tools, A2A lets agents from different vendors find each other, hand off tasks and work together. A2A, which now has a stable v1.0 specification, joined the AAIF as a growth-stage project in August 2026, backed by more than 150 organizations ([A2A project, Aug 2026](https://a2a-protocol.org/latest/blog/2026/08/27/a-new-chapter-for-a2a-joining-the-agentic-ai-foundation/)).
 
-**Strategic implications:**
-- For regulated industries or sensitive use cases, sovereign approaches reduce compliance and dependency risks
-- Open-source models combined with private cloud or on-premise infrastructure offer alternatives to public AI APIs
-- Trade-off: sovereign AI typically requires more internal capability to deploy and maintain
-- Hybrid approaches (sovereign for sensitive use cases, commercial APIs for others) are common
+**The foundation keeps growing.** In October 2026 the AAIF added four more projects (Agent Skills from Anthropic, Open Responses from OpenAI, OpenEnv from Hugging Face and OpenSandbox from Alibaba), bringing it to ten ([Linux Foundation, Oct 2026](https://www.linuxfoundation.org/press/agentic-ai-foundation-announces-four-new-projects-agent-skills-open-responses-openenv-and-opensandbox)).
 
-**What to watch:** Assess which of your AI use cases would benefit from sovereign deployment based on data sensitivity, regulatory requirements, and strategic importance.
+**Why a leader should care:** open, neutral standards mean less lock-in, which matters in build-buy-partner decisions ([Lesson 10](/ai-leadership/build-buy-partner)). But every MCP connector is also a doorway into a company system, and connectors employees add themselves are the newest form of shadow AI ([Lesson 16](/ai-leadership/shadow-ai)). A useful vendor question: "Does your agent use open standards such as MCP and A2A, or only your own connectors?"
 
-## Trend 4: Physical AI
+## Agent Products You Will Meet
 
-**What it is:** AI integrated with physical systems — robotics, autonomous vehicles, smart manufacturing, IoT-enabled operations. AI capabilities extend beyond information processing into physical action.
+This is not a recommendation list; it makes the categories concrete. Each example was checked on the vendor's own page in December 2026, and names in this space change often.
 
-**Where it stands today:** Maturing rapidly in specific domains. Manufacturing automation, warehouse robotics, autonomous vehicles in controlled environments are operational. General-purpose physical AI is still developing.
+| Category | What it does | Examples available today |
+|---|---|---|
+| Agents inside business applications | Prebuilt agents that work inside the CRM, ERP or service desk you already run | [Salesforce Agentforce](https://www.salesforce.com/Agentforce) (service, sales and HR agents); [SAP Joule Agents](https://www.sap.com/products/artificial-intelligence/ai-agents/agent-use-cases.html) (for example a dispute resolution agent in finance and a sourcing events agent in procurement); [ServiceNow AI Agents](https://www.servicenow.com/products/ai-agents.html) (IT, customer service, HR) |
+| No-code and low-code agent builders | Let business teams build their own agents on approved data | [Microsoft Copilot Studio](https://www.microsoft.com/en-us/copilot/products/copilot-studio), which supports MCP servers and routing work between several agents |
+| Coding agents | Take a task, change code in a sandbox and propose the result for a developer to review | [GitHub Copilot](https://docs.github.com/copilot/concepts/coding-agent/about-copilot-coding-agent) working in the cloud, which edits code in a cloud development environment, proposes changes for a person to review, and can be blocked by branch protection rules |
+| Agent identity and control | Give each agent its own identity, access policy and audit trail | [Microsoft Entra Agent ID](https://learn.microsoft.com/en-us/entra/agent-id/what-is-microsoft-entra-agent-id), which logs agent sign-ins and activity for audit |
 
-**Strategic implications:**
-- For organizations with physical operations (manufacturing, logistics, field services), physical AI represents significant operational opportunities
-- Integration of digital and physical AI requires investment in sensors, connectivity, and data infrastructure
-- Safety and reliability requirements are different from purely digital AI
+Meridian runs SAP, Salesforce and Microsoft 365, so its first agents will likely arrive inside tools it already pays for. That is a good reason to set governance before vendors switch agent features on.
 
-**What to watch:** For organizations with physical operations, identify where AI-enabled physical systems could improve safety, quality, throughput, or cost.
+## A Reality Check
 
-## How These Trends Amplify Data Readiness
+Agents are real, but so is the hype.
 
-A consistent pattern across all four trends: data readiness becomes more important, not less.
+- **Many projects will be stopped.** Gartner predicts that over 40% of agentic AI projects will be canceled by the end of 2027 because of rising costs, unclear business value or weak risk controls. The same release expects 33% of enterprise software applications to include agentic AI by 2028, up from less than 1% in 2024 ([Gartner, June 2025](https://www.gartner.com/en/newsroom/press-releases/2025-06-25-gartner-predicts-over-40-percent-of-agentic-ai-projects-will-be-canceled-by-end-of-2027)). Both can be true: agents become common inside software while many custom projects fail.
+- **"Agent washing" is widespread.** Gartner describes vendors relabeling assistants, RPA and chatbots as agents, and estimates that only about 130 of the thousands of vendors claiming agentic AI offer the real thing (same Gartner release).
+- **Trusted agents are an insider risk.** PwC argues in its *2027 AI Business Predictions* (December 2026) that agents could become insider threats "not because they're malicious but because they're trusted", and suggests a "know your agent" check for third-party agents, much like know-your-customer checks ([PwC, Dec 2026](https://www.pwc.com/us/en/tech-effect/ai-analytics/ai-predictions.html)). This is a prediction, not survey data, but it is a useful framing for a risk committee.
 
-- **Agentic AI** needs real-time, accurate data to make autonomous decisions
-- **Multimodal AI** expands data infrastructure to handle rich media
-- **Sovereign AI** requires complete data control end-to-end
-- **Physical AI** generates and consumes massive volumes of operational data
+**Three questions that separate real agents from relabeled ones:** Can it take an action in a system, or only suggest one? What can it do without a person approving each step? Can you see a log of everything it did?
 
-The data foundations built today (Lessons 8–9) become more valuable as these trends mature. Organizations with strong data readiness will adopt these capabilities faster and more reliably than those without.
+## Governing Agents: Six Controls Before an Agent Acts
 
-## What's Hype, What's Real
+The framework from [Lesson 12](/ai-leadership/ai-governance-framework) still applies; agents add six controls. These are the course's own recommendations, consistent with the sources above.
 
-It's useful to apply healthy skepticism to emerging trend coverage:
+| Control | What it means in practice | Question to ask |
+|---|---|---|
+| **1. Its own identity** | The agent signs in as itself, not with a shared or human account, so every action is traceable to it | "If this agent did something, could we prove it was the agent?" |
+| **2. Least privilege** | It gets only the access the task needs: read-only where possible, a few named systems, spending and volume limits | "What is the worst thing it could do with the access it has?" |
+| **3. Human approval for irreversible actions** | Payments, deletions, external emails, contract changes and anything affecting a person's job or credit wait for a person to approve | "Which of its actions can't be undone, and who approves them?" |
+| **4. Complete action logs** | Every step, tool call and result is recorded and kept, and someone reviews them | "Where can we see what it did last Tuesday?" |
+| **5. A kill switch** | A named person can pause the agent at once and revoke its access, and has practiced doing it | "Who can stop it, and how fast?" |
+| **6. An accountable owner** | A named business owner (not only IT) answers for what the agent does, which PwC also argues for | "Whose name goes on the incident report?" |
 
-| Often Overhyped | Often Underappreciated |
-|---|---|
-| "AI will replace [profession] within X years" | Compounding value of foundational work |
-| Specific timeline predictions | Importance of organizational adoption capability |
-| AI capabilities demonstrated in narrow demos | Engineering effort required for production reliability |
-| Universal applicability claims | Domain-specific advantages |
+Data readiness ([Lesson 8](/ai-leadership/data-readiness-assessment)) matters even more here: an assistant that reads a stale record gives a wrong answer, but an agent may send the wrong invoice.
 
-A practical approach: track multiple credible sources, focus on what enterprises are actually deploying (not what's being demonstrated), and weight peer industry adoption more heavily than vendor projections.
+**Regulation applies to agents too.** Under the EU AI Act, transparency rules (Article 50) have applied since 2 August 2026, and the rules for high-risk uses listed in [Annex III](https://ai-act-service-desk.ec.europa.eu/en/ai-act/annex-3), which include hiring and access to essential services such as credit, apply from 2 December 2027 ([EU AI Act Service Desk](https://ai-act-service-desk.ec.europa.eu/en/ai-act/eu-ai-act-implementation-timeline)). An agent used in one of those areas inherits those duties. [Lesson 15](/ai-leadership/ai-regulation) covers the details.
+
+## Sovereign AI: Who Controls the Model and the Data
+
+**Sovereign AI** means running AI on infrastructure, models and data that an organization or country controls, so that data stays where the law or the business needs it and dependence on any single foreign provider is reduced. For a company like Meridian, which works in the US, the EU and India, this is becoming a practical design question rather than a political slogan.
+
+**In the EU:** The AI Act sets rules for how AI is used, and EU data protection law restricts transfers of personal data outside the EU, which shapes where AI workloads can run. The EU is also investing in its own capacity: the Commission's AI Continent Action Plan aims for at least 13 operational AI factories by 2026 and up to five larger AI gigafactories, and plans a Cloud and AI Development Act to triple EU data center capacity in five to seven years ([European Commission](https://digital-strategy.ec.europa.eu/en/factpages/ai-continent-action-plan)).
+
+**In India:** The India AI Governance Guidelines (5 November 2025) take a principle-based approach and favor existing laws over a new AI act where possible ([PIB, Nov 2025](https://pib.gov.in/PressReleasePage.aspx?PRID=2186639)). Under the IndiaAI Mission, more than 38,000 GPUs had been made available as shared compute by March 2026, and the government was supporting twelve organizations and consortia to build sovereign foundation models ([PIB, Mar 2026](https://pib.gov.in/PressReleasePage.aspx?PRID=2245063)). Separately, amended IT Rules in force since 20 February 2026 require AI-generated content on platforms to be clearly labeled ([Freshfields, Feb 2026](https://www.freshfields.com/en/our-thinking/blogs/technology-quotient/india-targets-deepfakes-and-ai-generated-content-key-changes-under-meitys-2026-102mjwn)).
+
+**What it means for enterprise choices:** sensitive workloads (HR, health, customer financial data) may need models hosted in-region or in your own environment. Open-weight models and in-country compute make that more practical, but need more in-house skill to run, so most firms end up hybrid: private deployment for sensitive cases, commercial services for the rest.
+
+## Two More Trends to Watch
+
+**Multimodal AI** (models that handle text, images, audio and video together) can unlock data that sat unused, such as call recordings and inspection photos. **Physical AI** (AI that controls robots, warehouse systems and vehicles on controlled sites) matters on Meridian's factory floor, with stricter safety demands than any digital system. Both need what agents need: well-governed data and clear human accountability.
+
+## Meridian's Decision
+
+The leadership team approved the accounts payable agent as a contained pilot, with Elena's and David's questions built into the design:
+
+- **Scope:** It may read purchase orders and supplier records in SAP and draft emails. It may not change supplier bank details, approve payments or send anything without a person's approval.
+- **Identity, logs and stop:** It has its own identity, every action is logged and reviewed weekly by the AP lead, and the AP lead can pause it and revoke its access at once.
+- **Owner:** The finance operations director, not IT, is accountable for its work.
+- **Exit test:** After 90 days the team decides to scale, adjust or stop it, using the measures from [Lesson 23](/ai-leadership/measuring-ai-roi). Stopping counts as a valid result, not a failure.
+
+Bank detail changes stayed out of scope because a request to change where a supplier is paid is a classic fraud pattern.
 
 ## What This Means for Your Organization
 
-- Horizon scanning is part of strategic leadership, not a separate activity. Allocate time quarterly to track emerging trends.
-- Avoid both extremes: dismissing emerging capabilities as hype, or rushing to adopt before they're production-ready for your context.
-- Foundational investments — data readiness, governance, talent literacy — make adoption of any emerging capability faster and more reliable.
-- Identify 1–2 trends most relevant to your industry and operations, and track them more deeply.
+- Which tools you already pay for have switched on agent features, and who can add MCP connectors to company systems?
+- Which one repetitive, multi-step workflow could an agent handle while every irreversible step waits for a person?
+- Which data must stay in-region or in-house? That answer shapes which agent products you can use.
+- If your data or governance isn't ready, spending the next six months on them is a sound strategy, not a delay.
 
 ## Common Mistakes
 
-- **Chasing every emerging trend** — Most organizations can't pursue everything. Pick the trends most relevant to your strategic context and ignore the rest until they mature.
-- **Dismissing trends as hype** — The opposite extreme. Trends that seem distant today often become operational expectations faster than expected.
-- **Underestimating data readiness requirements** — Each emerging trend has higher data requirements than current AI. Foundational data work pays off across all of them.
-- **Focusing on capability without considering adoption** — A new AI capability is only valuable if it can be adopted. Organizational adoption capability often constrains what's possible.
+- **Treating an agent like a chatbot.** Governance written for tools that only answer questions doesn't cover tools that act.
+- **Giving agents a person's login.** It makes every action untraceable and grants far more access than the task needs.
+- **Buying the label.** Ask the three reality-check questions before accepting that a product is an agent.
 
 ## Key Takeaways
 
-- Four trends matter most for enterprise strategy: agentic AI, multimodal AI, sovereign AI, and physical AI.
-- Each trend has higher data readiness requirements than current AI applications. Foundational data work compounds in value as these trends mature.
-- Apply healthy skepticism to trend coverage: focus on what enterprises are actually deploying, not what's being demonstrated.
-- Identify 1–2 trends most relevant to your context for deeper tracking; for the rest, monitor at a high level.
-- Foundational investments — data, governance, literacy — position the organization to adopt any of these trends faster than starting from scratch.
+- Agents act rather than answer, which shifts the main risk from wrong information to wrong actions.
+- Adoption is growing quickly in large firms, while mature agent governance remains rare.
+- MCP (agent to tools) and A2A (agent to agent), both now under the Linux Foundation's Agentic AI Foundation, are becoming the common plumbing. They reduce lock-in and open new access paths that need governing.
+- Before any agent acts: its own identity, least privilege, human approval for irreversible steps, full logs, a kill switch and an accountable owner.
 
 ## Next Lesson
 
-The course concludes with a practical action plan. In Lesson 26, we'll build **your first 90 days as an AI-ready leader** — a concrete, week-by-week plan to apply what you've learned, regardless of where your organization is on its AI journey.
+The course ends with action. In Lesson 26, we'll build **your first 90 days as an AI-ready leader**: a week-by-week plan that includes a regulatory checkpoint and an optional, tightly limited agent pilot.

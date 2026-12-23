@@ -39,13 +39,13 @@ AI can increase revenue through better pricing, personalized selling, improved f
 | Time series | Demand forecasting | Better stock availability means fewer lost sales |
 | GenAI | Content personalization | Tailored marketing at scale |
 
-**Where the data stands:** According to Deloitte's 2026 survey, revenue growth remains largely aspirational — 74% of organizations hope to grow revenue through AI, but only 20% report actually achieving it so far ([Deloitte 2026](https://www.deloitte.com/us/en/what-we-do/capabilities/applied-artificial-intelligence/content/state-of-ai-in-the-enterprise.html)).
+**Where the data stands:** Revenue from AI is growing, from a low base. In Deloitte's State of AI in the Enterprise (January 2026), 74% of organizations hoped to grow revenue through AI but only 20% were already doing so ([Deloitte, Jan 2026](https://www.deloitte.com/content/dam/assets-shared/docs/about/2025/state-of-ai-2026-global.pdf)). By the October 2026 edition, 28% reported revenue gains ([Deloitte, Oct 2026](https://www.deloitte.com/us/en/about/press-room/enterprise-ai-enters-an-roi-reckoning.html)), while 67% expected revenue growth from AI ([Deloitte, October 2026 report](https://www.deloitte.com/content/dam/assets-shared/docs/about/2026/the-state-of-ai-in-the-enterprise.pdf)).
 
-This gap is worth understanding. Revenue-generating AI typically requires high-quality customer data, clean transaction history, and integration with customer-facing systems — prerequisites that take time to build.
+The gap is narrowing, but it is still wide, and it is worth understanding. Revenue-generating AI typically requires high-quality customer data, clean transaction history, and integration with customer-facing systems — prerequisites that take time to build.
 
 ### 2. Cost Reduction
 
-This is where AI delivers the most proven results today.
+This is where most organizations report results today.
 
 | AI Capability | Cost Application | Example |
 |---|---|---|
@@ -56,7 +56,9 @@ This is where AI delivers the most proven results today.
 | GenAI | Knowledge work acceleration | Drafting reports, summarizing meetings, code generation |
 | Anomaly detection | Predictive maintenance | Servicing equipment before failure, reducing downtime |
 
-**Where the data stands:** Deloitte reports that two-thirds of organizations (66%) cite productivity and efficiency gains as the primary benefit achieved from AI ([Deloitte 2026](https://www.deloitte.com/us/en/what-we-do/capabilities/applied-artificial-intelligence/content/state-of-ai-in-the-enterprise.html)). Cost reduction use cases succeed more frequently because they typically have clearer metrics, more available data, and shorter feedback loops.
+**Where the data stands:** Efficiency is one of the benefits organizations report most often. In Deloitte's October 2026 report, 74% cite efficiency and productivity gains, up from 66% in the January edition ([Deloitte, October 2026 report](https://www.deloitte.com/content/dam/assets-shared/docs/about/2026/the-state-of-ai-in-the-enterprise.pdf)). In this course's view, cost use cases tend to succeed more often because they have clearer metrics, more available data and shorter feedback loops.
+
+**But cost alone rarely makes a leader.** McKinsey's State of AI (August 2026) finds that about 80% of both high performers and everyone else pursue efficiency gains, but most high performers *also* set growth or innovation goals for AI ([McKinsey, Aug 2026](https://www.mckinsey.com/capabilities/quantumblack/our-insights/the-state-of-ai)). The same survey finds only about 6% of organizations qualify as high performers. The lesson for portfolio design: efficiency use cases build confidence and fund the next step, but a portfolio with only cost goals tends to plateau.
 
 ### 3. Risk Reduction
 
@@ -115,22 +117,23 @@ If an AI initiative doesn't clearly map to at least one lever, it's worth questi
 ## What This Means for Your Organization
 
 - When reviewing AI proposals, ask: "Which value lever does this address, and how will we measure the impact?"
-- Cost reduction use cases are the most proven starting point for organizations early in their AI journey.
-- Revenue growth from AI is real but requires stronger data foundations and longer timelines.
+- Cost use cases are a sensible starting point early in the journey, as long as the portfolio also contains at least one growth or experience goal that the early wins are building toward.
+- Revenue growth from AI is real but needs stronger data foundations and longer timelines.
 - Risk reduction delivers significant value that's often underweighted because it's harder to quantify.
 
 ## Common Mistakes
 
-- **Starting with revenue-generating AI before foundations are ready** — Revenue use cases (personalization, dynamic pricing) require high-quality customer data and system integration. Cost reduction use cases often have simpler data requirements and faster payback.
+- **Starting with revenue-generating AI before foundations are ready** — Revenue use cases (personalization, dynamic pricing) need high-quality customer data and system integration. Cost use cases often have simpler data needs and faster payback.
+- **Stopping at cost** — The opposite mistake. Organizations getting the most from AI pair efficiency with growth goals. Decide early which growth lever your cost wins are meant to fund.
 - **Ignoring risk reduction value** — Prevented fraud, avoided compliance violations, and early equipment intervention represent real financial value, even if it doesn't appear on a standard ROI calculation.
 - **Evaluating AI investment without specifying the value lever** — "We should use AI" is not a business case. "We should use time series forecasting to reduce inventory carrying costs by 15%" is a business case.
-- **Assuming GenAI is the highest-value starting point** — GenAI is versatile but still maturing in enterprise reliability. Classical ML use cases in cost reduction and risk management often deliver more predictable returns.
+- **Assuming GenAI is the highest-value starting point** — GenAI is versatile and widely deployed, but its returns depend heavily on workflow redesign and usage costs. Classical ML use cases in cost and risk often deliver more predictable returns.
 
 ## Key Takeaways
 
 - AI creates business value across four levers: revenue growth, cost reduction, risk reduction, and customer experience improvement.
-- Cost reduction and risk reduction are the most proven value drivers today, with clearer data requirements and shorter payback periods.
-- Revenue growth from AI is achievable but requires stronger data foundations — most organizations are still working toward this.
+- Efficiency is among the most commonly reported benefits, and cost and risk use cases usually have clearer data needs and shorter payback.
+- Revenue gains from AI are growing (from 20% to 28% of organizations between Deloitte's [January](https://www.deloitte.com/content/dam/assets-shared/docs/about/2025/state-of-ai-2026-global.pdf) and [October 2026](https://www.deloitte.com/us/en/about/press-room/enterprise-ai-enters-an-roi-reckoning.html) editions) but still trail expectations. The highest performers pair efficiency with growth goals.
 - Every AI proposal should map to at least one value lever with a clear measurement approach.
 - The full AI toolkit — not just GenAI — contributes across all four levers.
 

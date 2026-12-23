@@ -12,7 +12,7 @@ next_slug: "how-ai-actually-works"
 # The Full AI Toolkit — It's Not Just Chatbots
 
 ## What You'll Learn
-- Eight categories of AI capability that drive business value
+- Eight AI capabilities beyond generative AI (nine with GenAI), plus the agentic layer that combines them
 - How classical ML differs from generative AI — and why both matter
 - Where each AI type is already used in business (with examples)
 - How to identify AI capabilities that may already exist in your organization
@@ -25,7 +25,7 @@ The results surprised everyone. The supply chain team had been using a demand fo
 
 These capabilities had been delivering value quietly, under names like "advanced analytics," "smart alerts," or "predictive scoring." The leadership team realized that understanding AI meant understanding a much broader toolkit than chatbots and content generation.
 
-## The Eight AI Capabilities
+## Eight Capabilities Beyond GenAI
 
 ### 1. Classification
 
@@ -126,7 +126,23 @@ These capabilities had been delivering value quietly, under names like "advanced
 - Next-best-action in sales (which customer to call, which offer to present)
 - Internal knowledge discovery (suggesting relevant documents to employees)
 
-**How leaders encounter it:** If your e-commerce platform shows "customers also bought" or your CRM suggests "next best action," there's a recommendation engine at work. These systems directly influence revenue and are among the highest-ROI AI applications.
+**How leaders encounter it:** If your e-commerce platform shows "customers also bought" or your CRM suggests "next best action," there's a recommendation engine at work. These systems sit directly on the revenue line, which makes their value easier to measure than most.
+
+## The Ninth Capability, and the Layer on Top
+
+### 9. Generative AI
+
+**What it does:** Creates new content (text, code, images, summaries) from a general-purpose model, guided by a prompt and, ideally, by your own documents.
+
+**Business examples:** Drafting and summarizing, coding assistance, answering questions over policy and product documents, first drafts of marketing copy.
+
+**How leaders encounter it:** Through assistants built into office suites (such as Microsoft 365 Copilot), coding assistants and chat tools. It is no longer the newcomer: chat assistants are the most widely scaled AI tool in McKinsey's August 2026 survey, with 47% of respondents saying their organization is scaling them across the enterprise ([McKinsey, Aug 2026](https://www.mckinsey.com/capabilities/quantumblack/our-insights/the-state-of-ai)).
+
+### The Agentic Layer
+
+Agentic AI is not a tenth technique. It is a way of combining the others: a GenAI model that plans steps and calls tools, which may include a forecasting model, a document extractor or your ERP. An agent that handles a supplier query might classify the email, extract the order number, check stock via a forecast, and draft a reply.
+
+This is the newest layer and the one moving fastest: 40% of large organizations (annual revenue above $1 billion) say they are scaling AI agents in at least one function, up from 27% a year earlier ([McKinsey, Aug 2026](https://www.mckinsey.com/capabilities/quantumblack/our-insights/the-state-of-ai)). Because agents take actions, they raise governance questions the other capabilities don't (Lesson 12 covers them).
 
 ## The Full Picture
 
@@ -140,14 +156,16 @@ These capabilities had been delivering value quietly, under names like "advanced
 | NLP (analytical) | Understand text | Growing | Customer feedback analysis |
 | Optimization | Find the best option | Mature | Delivery route planning |
 | Recommendation | Suggest next action | Mature | CRM next-best-action |
-| **Generative AI** | **Create content** | **Early-maturing** | **Individual Copilot usage** |
+| **Generative AI** | **Create content** | **Scaling fast** | **Microsoft 365 Copilot for staff; coding assistants in IT** |
+| *Agentic AI (layer)* | *Act across systems* | *Emerging, scaling in large firms* | *Vendor pitch for an IT-support agent (not yet approved)* |
 
-Notice where GenAI sits in this table — it's one of nine capabilities, and it's among the newest. The other eight have been delivering business value, often for years, under names that don't include "AI."
+Notice where GenAI sits in this table: it is one of nine capabilities. It is now the most widely scaled, but the other eight have been delivering business value, often for years, under names that don't include "AI." Agents sit on top of all nine.
 
 ## What This Means for Your Organization
 
 Consider these questions:
-- How many of these eight capabilities are already in use somewhere in your organization?
+- How many of these nine capabilities are already in use somewhere in your organization?
+- Are any agents already acting in your systems, perhaps inside a vendor's product?
 - Are there high-value applications of time series, anomaly detection, or optimization that your teams haven't explored?
 - When your organization discusses "AI strategy," does the conversation cover this full spectrum, or does it focus primarily on GenAI?
 
@@ -160,7 +178,8 @@ Consider these questions:
 
 ## Key Takeaways
 
-- AI is a toolkit of at least nine distinct capabilities. Generative AI is one of them — important, but not the whole picture.
+- AI is a toolkit of nine distinct capabilities: eight beyond GenAI, plus GenAI itself. Agentic AI is a layer that combines them.
+- GenAI is now the most widely scaled AI tool, but it is one capability among nine, not the whole picture.
 - Classical ML (classification, regression, time series, anomaly detection) is mature, proven, and often already present in organizations under different names.
 - The highest-impact AI strategy considers the full spectrum, matching each capability to the business problems where it adds the most value.
 - An AI inventory — cataloging where these capabilities already exist in your organization — is a practical first step for any leadership team.

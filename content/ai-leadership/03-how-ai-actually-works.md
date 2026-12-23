@@ -1,6 +1,6 @@
 ---
 title: "How AI Actually Works — A Leader's Mental Model"
-description: "Build an intuitive understanding of how machine learning and large language models work — no math, just the mental models you need for sound business decisions."
+description: "An intuitive model of how machine learning and today's large language models work, from accuracy traps to reasoning models, context windows, agents and token costs. No math."
 order: 3
 module: "ai-literacy"
 module_title: "AI Literacy for Every Leader"
@@ -12,112 +12,148 @@ next_slug: "ai-business-models"
 # How AI Actually Works — A Leader's Mental Model
 
 ## What You'll Learn
-- How classical ML learns from data (the pattern-matching mental model)
-- How large language models generate text (the next-word-prediction mental model)
-- Key concepts leaders encounter: training data, fine-tuning, RAG, hallucinations
-- The practical implications of each concept for business decisions
+- How classical ML learns from data, and why "accuracy" can mislead
+- How today's large language models are built and what changed recently: reasoning, multimodality, tool use, long context
+- The open-weight versus closed model choice, and why tokens are an operating cost
+- The questions these ideas let you ask any vendor or internal team
 
 ## The Meridian Story
 
-After the AI toolkit session, David (CFO) pulled Priya (CTO) aside. "I understand what AI can do now. But I don't understand how it does it. When a vendor tells me their model has '97% accuracy' or that we need to 'fine-tune a foundation model,' I don't know how to evaluate those claims."
+After the toolkit session, David (CFO) pulled Priya (CTO) aside with two vendor proposals.
 
-Priya offered a working session — not to teach David to code, but to give him the mental models he needed to ask informed questions. "You don't need to understand calculus to evaluate a financial model," she said. "And you don't need to understand neural network architecture to evaluate an AI proposal. But you do need the right intuition."
+The first, for expense fraud detection, promised "97% accuracy." The second, for an IT-support assistant, offered "a reasoning model with a million-token context window, tool calling, and an open-weight option for on-premise deployment."
 
-This lesson provides that intuition.
+"I can read a balance sheet," David said. "I can't read either of these. Which numbers matter, and what questions should I ask?"
+
+Priya offered a working session. "You don't need calculus to judge a financial model, and you don't need to know how neural networks work to judge an AI proposal. You need the right intuitions." This lesson gives you those intuitions.
 
 ## How Classical ML Works — The Pattern-Matching Model
 
-Classical ML learns from examples. The process has three phases:
+Classical ML learns from examples. There are three phases.
 
-**Phase 1: Training**
+**Phase 1: Training.** You give the system historical data with known outcomes. Meridian's fraud model was trained on five years of expense reports, each labeled "legitimate" or "fraudulent" by the finance team. The model finds patterns: fraud tends to arrive just under approval thresholds, in certain categories, with round numbers. Think of an auditor who has read 50,000 reports and developed instincts they can't always explain.
 
-You give the system historical data with known outcomes. For example, Meridian's fraud detection model was trained on five years of expense reports — each labeled as "legitimate" or "fraudulent" by the finance team.
+**Phase 2: Testing.** Before deployment, the model is tested on data it has never seen. This is where accuracy claims come from, and where leaders need one specific piece of skepticism.
 
-The model examines thousands of examples and finds patterns: fraudulent expenses tend to be submitted on Fridays, tend to be just below approval thresholds, tend to come from certain expense categories, and tend to have round numbers.
+**Phase 3: Inference (production).** New reports flow in, the model scores each one ("94% likely fraudulent"), and reviewers focus on the high-risk items.
 
-Think of it like an experienced auditor who has reviewed 50,000 expense reports. They develop instincts — patterns they can't always articulate but can consistently recognize.
+The key insight: **ML doesn't understand fraud. It recognizes statistical patterns.** If fraudsters change tactics, the model misses the new pattern until it is retrained on new examples.
 
-**Phase 2: Testing**
+### Worked Example: The Accuracy Trap
 
-Before deployment, the model is tested on data it has never seen. If it correctly identifies 95% of known fraud cases while flagging only 2% of legitimate expenses, the team has a measure of performance.
+Suppose Meridian processes 10,000 expense reports a quarter and 1% of them (100 reports) are fraudulent.
 
-This is where the "97% accuracy" claims come from. Leaders should ask: Accuracy on what data? Over what time period? What are the consequences of the 3% it gets wrong?
+| | Model A: "Always say legitimate" | Model B: the vendor's model |
+|---|---|---|
+| Reports flagged | 0 | 300 |
+| Fraud caught (of 100) | 0 | 80 |
+| Legitimate reports wrongly flagged | 0 | 220 |
+| **Accuracy** | **99.0%** | **97.6%** |
+| Precision (share of flags that are real fraud) | — | 27% |
+| Recall (share of fraud caught) | 0% | 80% |
 
-**Phase 3: Inference (Production)**
+Model A does nothing and scores 99% accuracy. Model B is far more useful and scores *lower*. When the thing you are looking for is rare (fraud, defects, churn in a stable customer base, safety incidents), accuracy is close to meaningless.
 
-The model is deployed. New expense reports flow in, and the model scores each one: "82% likely legitimate" or "94% likely fraudulent." Human reviewers focus their attention on high-risk items.
+Ask instead for two numbers:
+- **Recall:** of the real cases, how many did it catch? (Missed fraud costs money.)
+- **Precision:** of the items it flagged, how many were real? (False alarms cost reviewer time.)
 
-The key insight: **ML doesn't understand expenses or fraud. It recognizes statistical patterns in data.** If the patterns change — if a new type of fraud emerges that doesn't match historical patterns — the model will miss it until it's retrained with new examples.
+Then ask what each kind of error costs you. For Meridian, a missed fraudulent expense costs far more than the ten minutes a reviewer spends clearing a false alarm, so David was happy to trade some precision for recall. Another business might choose differently. That trade-off is a business decision, not a technical one.
 
-### What Leaders Should Take Away
+## How Large Language Models Work
 
-- ML models are only as good as the data they're trained on. Historical data with biases produces biased models.
-- "Accuracy" is not a single number — ask about false positives (flagging legitimate items) and false negatives (missing real issues).
-- Models need ongoing monitoring and retraining. A model trained on 2022 data may not perform well on 2026 patterns.
+LLMs work on a different principle. Understanding it helps you set expectations.
 
-## How Large Language Models Work — The Next-Word Model
+**Stage 1: Pre-training.** The model reads an enormous amount of text and learns to predict the next chunk of text (a "token," roughly three or four characters) in a sequence. Developers describe training mixes that combine publicly available web data, public and private datasets, and synthetic data generated by other models; Anthropic's transparency hub, for example, lists these sources for its Claude models ([Anthropic Transparency Hub](https://www.anthropic.com/transparency)). The result is a vast statistical model of how language, code and arguments fit together.
 
-LLMs (GPT, Claude, Gemini, Llama) work on a fundamentally different principle from classical ML. Understanding this difference helps leaders set appropriate expectations.
+**Stage 2: Post-training.** The raw model is then tuned, using human feedback and written guidelines, to follow instructions, refuse harmful requests and answer helpfully. Much of what makes one assistant feel different from another comes from this stage.
 
-**The core mechanism:** An LLM predicts the most likely next word (or token) in a sequence. It does this billions of times, word by word, to produce paragraphs, essays, code, and conversations.
-
-An analogy: imagine reading every book, article, website, and conversation transcript ever written — billions of documents. After absorbing all that text, you develop an extraordinary intuition for how language works: what typically follows what, how arguments are structured, how code is written, how different topics connect.
-
-That's what an LLM has — a vast statistical model of language patterns, trained on enormous amounts of text. When you give it a prompt, it generates a response by predicting what text would most plausibly follow, word by word.
+**Stage 3: Generation.** When you send a prompt, the model produces a response one token at a time, each time choosing a plausible continuation.
 
 **What this means in practice:**
-- LLMs are remarkably good at generating fluent, contextually appropriate text
-- They can summarize, translate, explain, draft, and transform text with impressive quality
-- They don't "know" things the way a database does — they generate plausible text based on patterns
-- They can produce text that sounds authoritative but is factually incorrect (hallucinations)
+- LLMs are very good at fluent, well-structured text, code and summaries.
+- They don't look facts up the way a database does. They generate plausible text, which is why they can be confidently wrong (hallucinations).
+- Your company's products, prices and policies are almost certainly not in the training data. Getting them in is a design choice (see RAG below).
 
-### Key Concepts Leaders Encounter
+## What Changed: Five Upgrades to the Mental Model
 
-**Training data** — The text an LLM was trained on. This determines what it "knows." If a topic wasn't well-represented in training data, the model will be weaker on it. Enterprise-specific knowledge (your company's products, policies, processes) is almost certainly not in a general LLM's training data.
+"It predicts the next word" was a fair summary a few years ago. It is now incomplete. Five developments matter for business decisions.
 
-**Fine-tuning** — Additional training on a specific dataset to specialize a model. For example, fine-tuning a general LLM on medical literature produces a model that's stronger at medical tasks. Fine-tuning requires data, compute resources, and ML expertise.
+**1. Reasoning models.** Some models now work through a problem in hidden intermediate steps before answering. OpenAI's documentation, for example, describes reasoning models spending internal "reasoning tokens" before they respond, notes that those tokens are billed as output, and positions the models for complex problem solving, coding and multi-step agent workflows ([OpenAI reasoning guide](https://developers.openai.com/api/docs/guides/reasoning)). The trade-off for leaders: better answers on hard, multi-step tasks, at the cost of slower responses and a higher bill. Not every task needs one.
 
-**RAG (Retrieval-Augmented Generation)** — Instead of relying solely on what the LLM learned during training, RAG retrieves relevant documents from your data sources and includes them in the prompt. The LLM then generates answers based on your actual documents. This is often more practical than fine-tuning for enterprise use cases — it's faster to implement, easier to update, and keeps your data current.
+**2. Multimodality.** Leading models read and produce more than text: scanned documents, photos, charts, screenshots and audio. For Meridian, this means a single model can read a supplier's PDF invoice, a photo of a damaged pallet and the email that came with them. It also means more of your data (images, recordings) can end up inside AI systems, which matters for governance.
 
-**Hallucinations** — When an LLM generates text that sounds confident and plausible but is factually incorrect. This happens because the model is predicting likely text, not verifying facts. For high-stakes business use cases (legal, financial, medical), hallucination risk requires careful mitigation — human review, fact-checking pipelines, or RAG-based grounding in verified sources.
+**3. Tool use and agents.** Models can now call tools: search a database, query the ERP, create a ticket, send an email. The model decides which tool to call and with what inputs, reads the result, and continues. Agents are built this way. The leadership question shifts from "is the answer right?" to "what is this system *allowed to do*, and who approved it?"
 
-**Tokens** — LLMs process text in chunks called tokens (roughly 3–4 characters). This matters because LLM pricing is per token, and context windows (how much text the model can consider at once) are measured in tokens. When a vendor quotes pricing or context limits, they're talking about tokens.
+**4. Long context windows.** The context window is how much text the model can consider at once. It has grown dramatically: Google's documentation says many Gemini models offer context windows of 1 million or more tokens, which it compares to roughly eight average-length novels ([Google Gemini long-context docs](https://ai.google.dev/gemini-api/docs/long-context)). Long context makes it possible to analyse a whole contract set or code base in one go. It does not remove the need for RAG: every token you send is paid for, very long prompts are slower, and stuffing everything in ignores who is allowed to see what.
+
+**5. Open-weight versus closed models.** Closed models are used through the vendor's service; you never hold the model itself. Open-weight models can be downloaded and run on your own infrastructure. Meta's developer site, for example, invites developers to "download the weights and run them on your own hardware" ([Meta developer site](https://dev.meta.ai/)), and Mistral publishes downloadable weights under licences that range from permissive Apache 2.0 to research-only ([Mistral model weights](https://docs.mistral.ai/getting-started/models/weights)).
+
+| | Closed (API) model | Open-weight model |
+|---|---|---|
+| Where it runs | Vendor's cloud | Your cloud or data centre (or a host you choose) |
+| Data control | Governed by contract and vendor settings | Data can stay inside your environment |
+| Capability | Usually the strongest available | Often close behind; varies by task |
+| Effort | Low: call an API | Higher: you run, secure and update it |
+| Licence | Vendor's terms of service | Varies by model; read it before commercial use |
+
+Neither is "better." Regulated data, data-residency rules or high, steady volumes push toward open-weight; speed, simplicity and top capability push toward closed. Many organizations use both.
+
+## Tokens Are an Operating Cost
+
+With classical ML, most cost is up front: build, train, deploy. With LLMs, a large share of cost arrives every time someone uses the system, because vendors charge per token in and per token out (and, for reasoning models, for the thinking tokens too).
+
+An illustration with round numbers: an IT-support assistant handles 50,000 conversations a month. If each conversation uses about 3,000 tokens of prompt, retrieved documents and answer, that is 150 million tokens a month. Switch on a reasoning mode that thinks for another 5,000 tokens per answer and the monthly volume rises to about 400 million tokens, more than two and a half times as many, for the same number of conversations. Because thinking tokens are billed as output, which usually costs more per token than input, the bill rises by at least as much.
+
+Organizations are starting to watch this. In Deloitte's October 2026 survey, 71% track total AI inference and API spend, but only 44% track the per-unit cost of inference ([Deloitte, Oct 2026](https://www.deloitte.com/us/en/about/press-room/enterprise-ai-enters-an-roi-reckoning.html)). A useful habit: express AI cost per business unit (per invoice, per ticket, per contract) rather than as a monthly total.
+
+## Key Concepts Leaders Encounter
+
+**RAG (Retrieval-Augmented Generation)** — The system first retrieves relevant passages from your own documents, then gives them to the model with the question. Answers are grounded in your content, stay current when documents change, and can respect who is allowed to see which document. For most enterprise question-answering, RAG is the first tool to reach for.
+
+**Embeddings** — A way of turning text into numbers so that passages with similar meaning sit close together. RAG uses embeddings to find relevant passages even when the wording differs from the question.
+
+**Fine-tuning** — Further training a model on your examples to specialize its style or behaviour. Useful for consistent formats or narrow tasks; usually not the best way to teach a model facts, which change. Ask whether RAG or better prompting would do the job first.
+
+**Hallucinations** — Confident, plausible, wrong output. Mitigations include RAG, requiring citations to source documents, human review for high-stakes outputs, and limiting what the system is allowed to do on its own.
 
 ## The Key Difference for Business Decisions
 
 | | Classical ML | Generative AI (LLMs) |
 |---|---|---|
-| **Learns from** | Your historical data | Vast public text corpus |
-| **Produces** | Predictions and scores | New text, code, images |
-| **Strength** | Precision on specific tasks | Flexibility across many tasks |
-| **Data requirement** | Needs your labeled data | Works out-of-the-box, enhanced with your data via RAG |
-| **Customization** | Train a custom model | Fine-tune or use RAG |
-| **Risk** | Model drift, biased training data | Hallucinations, data leakage |
-| **ROI timeline** | Proven, faster for defined use cases | Still maturing for enterprise |
-| **Examples** | Fraud detection, demand forecasting | Document drafting, summarization |
-
-The practical implication: **when a vendor proposes an AI solution, ask which type of AI it uses.** The answer shapes everything — data requirements, accuracy expectations, risk profile, and cost.
+| **Learns from** | Your historical, labeled data | Public, private and synthetic data, then post-training; grounded in your documents via RAG |
+| **Produces** | Predictions and scores | Text, code, images, and (with tools) actions |
+| **Strength** | Precision on a defined task | Flexibility across many tasks |
+| **Main cost** | Build and maintain | Usage (tokens), growing with volume |
+| **Key metric to ask for** | Precision and recall on data like yours | Error rate on your own test cases, and cost per unit of work |
+| **Main risks** | Drift, biased training data | Hallucinations, data leakage, over-broad permissions |
+| **Examples** | Fraud detection, demand forecasting | Document drafting, support assistants, agents |
 
 ## What This Means for Your Organization
 
-- When evaluating an AI vendor: ask whether their solution uses classical ML (trained on your data) or GenAI (leveraging a general model). The answer determines data requirements and accuracy expectations.
-- When considering GenAI for high-stakes use cases: understand the hallucination risk and ask what mitigation is in place (RAG, human review, confidence scores).
-- When someone proposes "fine-tuning a model": ask what data will be used, how much it costs, and whether RAG might achieve the same goal more simply.
+Questions to put to any AI proposal:
+- For a prediction model: what are precision and recall on data like ours, and what does each type of error cost us?
+- For a GenAI system: is it grounded in our documents, and does it respect our access permissions?
+- Does it use a reasoning model, and do we need one for this task?
+- Can it take actions? Which ones, with whose approval, and how are they logged?
+- Closed or open-weight? Where does our data go, and what does the licence allow?
+- What will it cost per invoice, ticket or contract at our expected volume?
 
 ## Common Mistakes
 
-- **Expecting LLMs to be factual databases** — LLMs generate plausible text, not verified facts. For any use case where accuracy matters, pair LLMs with retrieval systems (RAG) and human review.
-- **Assuming "AI" means one type of technology** — A fraud detection model and a ChatGPT deployment are fundamentally different technologies with different requirements. Evaluate each on its own terms.
-- **Ignoring the training data question** — For classical ML, the most important question is "what data was this trained on?" For LLMs, the most important question is "how will we ground this in our data?" In both cases, data quality is the determining factor.
-- **Overcomplicating the technical understanding** — You don't need to understand backpropagation or transformer architecture. The mental models in this lesson — "pattern matching from data" for ML, "next-word prediction from vast text" for LLMs — are sufficient for sound business decisions.
+- **Accepting "accuracy" for rare events** — A model that never finds fraud can be 99% accurate. Ask for precision and recall.
+- **Treating LLMs as databases** — They generate plausible text. Ground them in your documents and review high-stakes outputs.
+- **Budgeting GenAI like software licences** — Usage costs scale with volume and with model choice. Model the cost per unit of work before scaling.
+- **Assuming the biggest context window or the strongest model is always best** — Bigger and smarter usually means slower and costlier. Match the model to the task.
 
 ## Key Takeaways
 
-- Classical ML learns patterns from YOUR historical data and makes predictions. LLMs learn language patterns from vast public text and generate new content.
-- Both types of AI are only as good as their data — historical data quality for ML, retrieval and grounding for LLMs.
-- Key concepts for leaders: training data, fine-tuning, RAG, hallucinations, and tokens. These come up in every AI vendor conversation and investment decision.
-- The right level of technical understanding for a leader is enough to ask informed questions and evaluate proposals — not enough to build models.
+- Classical ML recognizes patterns in your historical data. For rare events, judge it on precision and recall, not accuracy.
+- Modern LLMs are pre-trained on broad data, tuned after training, and increasingly reason, read images and documents, call tools and hold very long contexts.
+- Open-weight and closed models are a real strategic choice about data control, effort and licence terms.
+- For GenAI, tokens are an operating cost. Measure cost per unit of work.
+- The right depth for a leader is enough to ask sharp questions, not enough to build models.
 
 ## Next Lesson
 
-We know what AI is and how it works. Now let's connect it to business value. In Lesson 4, we'll explore **how AI creates business value** across four dimensions — revenue, cost, risk, and customer experience — with concrete examples mapped to each type of AI capability.
+We know what AI is and how it works. In Lesson 4, we'll connect it to **business value** across four levers (revenue, cost, risk and customer experience) with concrete examples for each type of AI.

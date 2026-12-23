@@ -1,6 +1,6 @@
 ---
 title: "Data Readiness — Why This Comes Before Everything Else"
-description: "Fewer than 1-in-5 organizations have high data readiness. Learn the four-pillar assessment framework and why data foundations determine AI success."
+description: "Fewer than one in five organizations have high data readiness. Learn the four-pillar assessment, the extra checks GenAI needs for documents, and why data foundations decide AI success."
 order: 8
 module: "ai-strategy"
 module_title: "Building Your AI Strategy"
@@ -12,8 +12,9 @@ next_slug: "data-strategy-for-ai"
 # Data Readiness — Why This Comes Before Everything Else
 
 ## What You'll Learn
-- Why data readiness is the number one determinant of AI success
+- Why data readiness shapes AI results more than the choice of model
 - The four pillars of data readiness: Availability, Quality, Governance, Architecture
+- The extra check GenAI needs: documents and knowledge
 - How to run a practical data readiness assessment
 - What "good enough" data looks like (perfection is not the standard)
 
@@ -28,19 +29,19 @@ Priya (CTO) ran a data readiness check across the remaining product lines. What 
 - Historical data for three product lines only went back 14 months (the model needed at least 24 months for reliable seasonality patterns)
 - One product line had no digital records for wholesale orders — they were tracked in spreadsheets updated manually
 
-The model wasn't the bottleneck. The data was. Priya estimated it would take three months to clean and integrate the data before the forecasting model could even begin training on the new product lines.
+The model wasn't the bottleneck. The data was. Priya's estimate: the integration and clean-up for these product lines would take until about week 10 of a 16-week data readiness roadmap (Lesson 9), and only then could the forecasting model start training on them.
 
 This is one of the most common patterns in enterprise AI: organizations invest in AI technology while underinvesting in the data foundation it requires.
 
 ## The Data Reality
 
-The World Economic Forum reports that fewer than one in five organizations have achieved high maturity in any aspect of data readiness ([WEF 2026](https://www.weforum.org/stories/2026/01/why-data-readiness-is-now-a-strategic-imperative-for-businesses/)).
+In a Capgemini Research Institute survey of 1,500 executives at organizations with more than $1 billion in revenue, fewer than one in five reported high levels of data readiness ([Capgemini Research Institute, July 2025](https://www.capgemini.com/news/press-releases/trust-and-human-ai-collaboration-set-to-define-the-next-era-of-agentic-ai-unlocking-450-billion-opportunity-by-2028/)). Writing on the World Economic Forum site in January 2026, Capgemini's Kevin Campbell cited further Capgemini research: more than half of business leaders name data quality and availability as major obstacles to faster AI adoption, and 72% say data foundations and pipelines will be their fastest-growing area of AI investment over the next 12 months ([Capgemini via WEF, Jan 2026](https://www.weforum.org/stories/2026/01/why-data-readiness-is-now-a-strategic-imperative-for-businesses/)).
 
-More than half of business leaders cite data quality and availability as major challenges to accelerating AI adoption. And 72% say they will prioritize data foundations and pipelines as their fastest-growing AI-related investment over the next 12 months ([WEF 2026](https://www.weforum.org/stories/2026/01/why-data-readiness-is-now-a-strategic-imperative-for-businesses/)).
+Gartner found that 63% of organizations either lack, or are unsure whether they have, the right data management practices for AI, and predicts that through 2026 organizations will abandon 60% of AI projects that aren't supported by AI-ready data ([Gartner, Feb 2025](https://www.gartner.com/en/newsroom/press-releases/2025-02-26-lack-of-ai-ready-data-puts-ai-projects-at-risk)).
 
-The BARC Data, BI and Analytics Trend Monitor 2026 confirms this pattern: data quality management has reclaimed the number one position among priorities for analytics and AI practitioners ([Strategy.com/BARC 2026](https://www.strategy.com/software/blog/why-data-quality-is-key-to-ai-success-in-2026)).
+Practitioners see it the same way. In BARC's Data, BI and Analytics Trend Monitor 2026, a survey of 1,579 professionals, data quality management reclaimed the top spot among their priorities ([BARC, Nov 2025](https://barc.com/news/barc-publishes-the-data-bi-and-analytics-trend-monitor-2026/)).
 
-The message from the research is consistent: AI success depends more on data readiness than on model selection or technology choice.
+The message is consistent: data is a widely reported bottleneck. This course's view follows from that: AI results depend more on data readiness than on the choice of model.
 
 ## The Four Pillars of Data Readiness
 
@@ -81,11 +82,13 @@ A practical standard: data doesn't need to be perfect. It needs to be **good eno
 | **Ownership** | Is there a named person or team responsible for each major dataset? |
 | **Access control** | Are there clear policies on who can access what data? |
 | **Lineage** | Can you trace where data came from and how it was transformed? |
-| **Privacy and compliance** | Is personal data handled according to GDPR, CCPA, or industry-specific regulations? |
+| **Privacy and compliance** | Is personal data handled according to the laws where you operate: GDPR in the EU, state laws such as CCPA in the US, India's DPDP Act, and sector rules? |
 | **Classification** | Is data classified by sensitivity level (public, internal, confidential, restricted)? |
 | **Retention** | Are there policies on how long data is kept and when it's archived or deleted? |
 
-Without governance, even high-quality data becomes a liability — especially when AI systems process sensitive information at scale.
+Without governance, even high-quality data becomes a liability, especially when AI systems process sensitive information at scale.
+
+**A note for organizations operating in India.** The Digital Personal Data Protection Act, 2023 now has its implementing Rules: the government notified them on 14 November 2025, with an 18-month phased compliance period. The Rules require clear, purpose-specific consent notices, prompt notification of personal data breaches to affected people, and responses to access and erasure requests within 90 days. Penalties under the Act reach ₹250 crore for failing to keep reasonable security safeguards ([Press Information Bureau, Nov 2025](https://pib.gov.in/PressReleasePage.aspx?PRID=2190655)). Meridian's India operations put this on Elena's list alongside GDPR.
 
 ### Pillar 4: Architecture
 
@@ -99,7 +102,24 @@ Without governance, even high-quality data becomes a liability — especially wh
 | **Scalability** | Can the infrastructure handle the volume and velocity that AI workloads require? |
 | **Monitoring** | Are there alerts and dashboards for pipeline failures, data quality drops, and latency issues? |
 
-Many organizations built their data architecture for reporting and business intelligence — monthly dashboards, quarterly reports. AI often requires different patterns: real-time data access, larger data volumes, and higher quality standards. Evaluating whether existing architecture can support AI workloads is essential before committing to AI projects.
+Many organizations built their data architecture for monthly dashboards and quarterly reports. AI often needs fresher data, larger volumes and higher quality, so check the architecture before committing to AI projects.
+
+## The GenAI Check: Documents and Knowledge
+
+The four pillars were written with tables and pipelines in mind: sales figures, product codes, sensor readings. GenAI assistants and RAG systems (Lesson 3) mostly run on something else: documents. Policies, contracts, product manuals, SharePoint sites, email archives. These need their own readiness check.
+
+| Check | What to look for | Why it matters for GenAI |
+|---|---|---|
+| **Ownership** | Does each document collection have a named owner? | Nobody fixes content nobody owns |
+| **Freshness** | Are outdated versions archived or clearly marked? | The assistant will confidently quote last year's price list |
+| **Duplicates and versions** | Are there five copies of the travel policy? | Retrieval may pick the wrong one |
+| **Permissions** | Are file and site permissions correct today? | Assistants inherit them |
+| **Sensitive content** | Are confidential and personal files labeled? | Labels let tools exclude or protect them |
+| **Metadata** | Do documents carry dates, owners, types? | Better metadata means better retrieval and filtering |
+
+Permissions deserve emphasis. Enterprise assistants generally respect existing access rights, which sounds reassuring until you remember how many files are shared too widely. Microsoft's own documentation for Microsoft 365 Copilot makes the point plainly: if content is already overshared, Copilot can surface it to anyone who has access ([Microsoft Learn](https://learn.microsoft.com/copilot/plan/architecture-data-protection-auditing)). The assistant doesn't create the oversharing; it makes it visible, fast.
+
+**Meridian's finding:** the customer-support knowledge base that a GenAI assistant would rely on had three versions of the returns policy, and an HR site containing salary bands was readable by the whole company. Neither was an AI problem. Both would have become one the day an assistant went live.
 
 ## The Data Readiness Scorecard
 
@@ -112,6 +132,7 @@ For each pillar, rate your organization on a 1–5 scale:
 | Governance | ___ | |
 | Architecture | ___ | |
 | **Overall Readiness** | **Average** | |
+| *Documents and knowledge (score separately if GenAI is in scope)* | ___ | |
 
 **Interpreting the score:**
 
@@ -130,18 +151,17 @@ For each pillar, rate your organization on a 1–5 scale:
 
 ## Common Mistakes
 
-- **Treating data readiness as a one-time project** — Data quality degrades over time as systems change, new data sources are added, and processes evolve. Readiness requires continuous attention, not a one-off cleanup.
 - **Assuming IT owns data readiness alone** — Business teams generate and consume the data. Readiness is a shared responsibility between business and technology.
-- **Aiming for perfection before starting** — "Perfect data" doesn't exist. Define "good enough" thresholds for each use case and start there. Improve iteratively.
+- **Aiming for perfection before starting** — Define "good enough" per use case and improve from there.
+- **Checking tables but not documents** — A GenAI assistant is only as good, and as safe, as the documents and permissions behind it. Run the documents and knowledge check before any GenAI rollout.
 - **Investing in AI before understanding data gaps** — The most common pattern in stalled AI projects: a team spends months building a model, only to discover that the data needed to run it in production isn't available, clean, or governed.
 
 ## Key Takeaways
 
-- Data readiness is the number one determinant of AI success. More than model selection, more than technology choice, more than talent.
-- The four pillars — Availability, Quality, Governance, Architecture — provide a practical assessment framework.
-- Fewer than one in five organizations report high data readiness maturity. This is the most common constraint on AI progress.
-- Data readiness is not a one-time exercise — it's an ongoing organizational capability.
-- The scorecard in this lesson is a tool you can use immediately with your leadership team.
+- In this course's view, and consistent with the research above, data readiness matters more to AI results than the choice of model or tool.
+- The four pillars (Availability, Quality, Governance, Architecture) provide a practical assessment framework. GenAI adds a fifth check: documents and knowledge, including permissions.
+- Fewer than one in five large organizations report high data readiness, and data quality is among the most frequently cited obstacles to AI progress.
+- Data readiness is an ongoing capability, not a one-time clean-up. The scorecard is a tool you can use with your leadership team this week.
 
 ## Next Lesson
 

@@ -1,6 +1,6 @@
 ---
 title: "AI and the Workforce — Augmentation, Automation, and Thoughtful Transitions"
-description: "Understand how AI changes roles and workflows. The augmentation vs automation spectrum, approaches to role evolution, and how leading organizations develop their workforce."
+description: "How AI changes roles and workflows, what the usage and labor-market data actually show, why augmentation-first is a choice rather than the default, and the legal duties that apply when AI touches staff."
 order: 20
 module: "ai-people"
 module_title: "People, Culture, and Change Management"
@@ -12,130 +12,120 @@ next_slug: "building-ai-culture"
 # AI and the Workforce — Augmentation, Automation, and Thoughtful Transitions
 
 ## What You'll Learn
-- The augmentation vs automation spectrum
-- How AI changes roles (not just eliminates or preserves them)
-- How leading organizations approach workforce evolution
-- The role of education in AI talent strategy
+- The augmentation vs automation spectrum, and what real usage data says about where AI sits on it
+- What the labor-market research projects for jobs and skills
+- How roles evolve, and how to redesign them with the people in them
+- The legal duties that apply when AI is used on or about employees
 
 ## The Meridian Story
 
-Marcus (CHRO) brought the workforce conversation to the leadership team. "As we expand AI capabilities, our people will have questions. How do we think about AI's role in work — and how do we support our teams through the changes?"
+Marcus (CHRO) brought the workforce conversation to the leadership team. "As we expand AI, our people will have questions. I'd like us to answer them with facts, not slogans."
 
-Deloitte's 2026 research offered a useful data point: the AI skills gap was identified as the biggest barrier to AI integration, and education was the number one way companies adjusted their talent strategies ([Deloitte 2026](https://www.deloitte.com/us/en/what-we-do/capabilities/applied-artificial-intelligence/content/state-of-ai-in-the-enterprise.html)).
+David (CFO) pushed on the usual line. "We keep saying AI will 'augment, not replace.' Is that what the data shows, or what we'd like to be true?"
 
-The takeaway: organizations that lead in AI adoption invest heavily in developing their existing workforce, not primarily in replacing it.
+It was a fair question, and the answer turned out to be more interesting than either slogan.
 
 ## The Augmentation vs Automation Spectrum
 
-AI's impact on work sits on a spectrum, not a binary:
+AI's impact on work sits on a spectrum:
 
 ```
 PURE AUTOMATION ←─────────────────────────→ PURE AUGMENTATION
-     │                                              │
      │                                              │
   AI does the work              AI supports the human doing the work
   Human may monitor              Human's judgment is central
 ```
 
-**Pure automation examples:**
-- Spam filtering (AI decides, no human review needed)
-- High-volume transaction processing
-- Sensor-based quality checks on assembly lines
-- Routine data validation
+**Toward automation:** spam filtering, high-volume transaction processing, sensor-based quality checks, routine data validation.
 
-**Heavy augmentation examples:**
-- Drafting documents (AI creates, human refines)
-- Customer support (AI suggests responses, human decides)
-- Financial analysis (AI processes data, human interprets)
-- Creative work (AI generates options, human selects)
+**Balanced:** demand forecasting (AI predicts, a planner adjusts), anomaly flagging (AI flags, a person investigates), document summarization (AI drafts, a person reviews).
 
-**Balanced examples:**
-- Demand forecasting (AI predicts, human validates and adjusts)
-- Anomaly flagging (AI identifies, human investigates)
-- Document summarization (AI creates draft, human reviews)
+**Toward augmentation:** drafting documents, suggesting customer-support replies, analysis a person interprets, creative options a person selects.
 
-Most enterprise AI falls toward augmentation. Pure automation works best for repetitive, low-variation, low-stakes tasks. Knowledge work almost always benefits from human judgment in the loop.
+### What the Usage Data Shows
+
+It is often said that most enterprise AI is augmentation. Usage data complicates that.
+
+- Anthropic's Economic Index (September 2025) classified conversations with its Claude models. On the consumer app, the split between automation and augmentation was nearly even. In business use through the API — where companies build AI into their own systems — 77% of transcripts showed automation patterns, mostly full task delegation, against 12% augmentation ([Anthropic, September 2025](https://www.anthropic.com/research/anthropic-economic-index-september-2025-report)).
+- The December 2026 edition reports a rise in agentic work, with a growing share of API transcripts automating front-desk and clerical tasks. Workers it surveyed estimated that AI could do 44% of their tasks entirely on its own, up from 36% in April 2026 ([Anthropic, December 2026](https://www.anthropic.com/research/economic-index-december-2026-report)).
+
+This is one provider's data, so treat it as a signal rather than the whole market. But the signal is clear: when companies embed AI in their systems, and especially when they use agents, they tend to hand over whole tasks. **Augmentation-first is a choice leaders make, not the default that happens on its own.** It can be a very good choice — it builds trust and skills — but it has to be designed in.
+
+## What the Labor-Market Research Projects
+
+| Source | Finding |
+|---|---|
+| World Economic Forum, *Future of Jobs Report 2025* (January 2025; 1,000+ employers, 55 economies) | 170 million jobs created and 92 million displaced by 2030, a net gain of 78 million; 22% of jobs disrupted; nearly 40% of job skills expected to change; 77% of employers plan to upskill their workforce, while 41% plan workforce reductions due to AI ([WEF](https://www.weforum.org/media/future-of-jobs-report-2025-78-million-new-job-opportunities-by-2030-but-urgent-upskilling-needed-to-prepare-workforces)) |
+| Deloitte, *State of AI in the Enterprise* (January 2026; 3,235 leaders, 24 countries) | 36% expect at least 10% of jobs to be fully automated within a year, and 82% within three years; yet 84% had not redesigned jobs around AI; educating the workforce was the top talent response, at 53% ([Deloitte, January 2026](https://www.deloitte.com/content/dam/assets-shared/docs/about/2025/state-of-ai-2026-global.pdf)) |
+| Deloitte, *State of AI in the Enterprise* (October 2026; 3,500 leaders, 25 countries) | 60% had redesigned jobs around AI at least to a moderate degree ([Deloitte, October 2026](https://www.deloitte.com/us/en/about/press-room/enterprise-ai-enters-an-roi-reckoning.html)) |
+| McKinsey, *State of AI in 2026* (August 2026) | 39% expect AI to reduce total headcount next year; only 14% reported an AI-related decline in the past year ([McKinsey, August 2026](https://www.mckinsey.com/capabilities/quantumblack/our-insights/the-state-of-ai)) |
+
+Read together: leaders expect a lot of task automation; actual workforce reductions have so far been smaller than expected; and job redesign became far more common within one year (Deloitte: 84% had not redesigned jobs in January; 60% had at least to a moderate degree by October — the two questions are not worded identically, but the direction is clear). The WEF report is published roughly every two years, so check for a newer edition before quoting its figures.
 
 ## How Roles Evolve
 
-AI doesn't just eliminate or preserve roles — it changes how people work. Three patterns are common:
+AI rarely just eliminates or preserves a role — it changes the mix of tasks. Three patterns are common:
 
-### Pattern 1: Expansion of Scope
+**1. Scope expands.** A finance analyst who spent 60% of the month compiling reports spends more of it on analysis and advising business teams.
 
-When AI handles routine aspects of a job, people can take on more complex or strategic work.
+**2. Expertise deepens.** A support representative whose routine queries are handled by AI becomes the specialist for complex escalations.
 
-**Example:** A finance analyst who previously spent 60% of their time compiling reports can now spend more time on analysis, recommendations, and strategic partnership with business teams.
+**3. Skills emphasis shifts.** Tasks AI does well become less central; judgment, relationships, problem-solving and ethical reasoning become more central. A marketing role moves from producing volume to brand stewardship and creative direction.
 
-### Pattern 2: Deepening of Expertise
+Some roles will shrink. The honest version of this lesson is that the patterns above are what thoughtful organizations aim for, and they take deliberate redesign, retraining and time.
 
-When AI handles breadth, humans can develop depth.
+## The Legal Duties When AI Touches Staff
 
-**Example:** A customer support representative with AI assistance for routine queries can develop deeper expertise in complex escalations — becoming more valuable, not less.
+| Rule | Applies from | What it means for employers |
+|---|---|---|
+| EU AI Act, Article 5: emotion recognition in the workplace is prohibited | 2 February 2025 | Don't deploy tools that infer employees' emotions at work, such as "engagement" or "sentiment" scoring from video or voice. The only exception is for medical or safety reasons ([EU AI Act Service Desk](https://ai-act-service-desk.ec.europa.eu/en/ai-act/faq/what-systems-are-prohibited-under-article-5-ai-act-eg-social-scoring-emotion-recognition); [Article 5(1)(f)](https://artificialintelligenceact.eu/article/5/)) |
+| EU AI Act, Article 26(7): inform workers | With the Annex III high-risk rules, 2 December 2027 | Before using a high-risk AI system at work (for example, in recruitment, promotion or task allocation), employers must inform workers' representatives and the affected workers ([Article 26](https://artificialintelligenceact.eu/article/26/); [timeline](https://ai-act-service-desk.ec.europa.eu/en/ai-act/eu-ai-act-implementation-timeline)) |
+| Illinois HB 3773 | 1 January 2026 | Employers must notify employees when AI is used in hiring, promotion, discipline or discharge decisions ([Baker Botts via Legal 500, Feb 2026](https://www.legal500.com/intelligence/united-states/technology/us-artificial-intelligence-law-update-navigating-the-evolving-state-and-federal-regulatory-landscape)) |
 
-### Pattern 3: Shift in Skills Emphasis
-
-Tasks that AI performs well become less central to roles. Tasks that require judgment, relationship skills, creative problem-solving, and ethical reasoning become more central.
-
-**Example:** A marketing role shifts from producing volume of content to strategic brand stewardship, audience understanding, and creative direction.
-
-## How Leading Organizations Approach Workforce Evolution
-
-Based on research from Deloitte, PwC, and other industry sources, organizations that adapt well share common approaches:
-
-**1. Invest in education** — Deloitte 2026 identified education as the #1 talent strategy adjustment companies made in response to AI ([Deloitte 2026](https://www.deloitte.com/us/en/what-we-do/capabilities/applied-artificial-intelligence/content/state-of-ai-in-the-enterprise.html)). Structured learning programs, tool training, and time to develop AI literacy are foundational.
-
-**2. Evolve roles intentionally** — Rather than waiting for roles to change organically, leading organizations redesign roles proactively. What parts of this role should be AI-supported? What new responsibilities should the person take on? What skills need development?
-
-**3. Provide clear communication** — People navigate change better when they understand what's happening, what's expected, and what support is available. Clarity reduces uncertainty.
-
-**4. Focus on augmentation first** — Starting with augmentation use cases (where AI supports people) builds organizational confidence and learning. Automation use cases are selected deliberately, with clear rationale.
-
-**5. Create growth pathways** — AI-literate employees are increasingly valuable. Organizations that create clear development paths — from AI-curious to AI-capable — retain talent and build capability simultaneously.
+Lessons 14 and 15 cover these in more depth. The practical step for HR leaders: add a legal check to every role-redesign project that involves AI.
 
 ## Meridian's Workforce Approach
 
-Meridian committed to several workforce principles:
+After looking at the data, Meridian adopted five principles:
 
-1. **Augmentation-first mindset:** Initial AI initiatives focus on supporting existing teams, not replacing them
-2. **Invest in learning:** All employees receive access to AI literacy learning resources; managers get structured programs
-3. **Role evolution partnership:** When AI changes a role significantly, affected employees are involved in redesigning the role
-4. **Transparent communication:** Marcus and Sarah communicate regularly about AI's role at Meridian — what's changing, what's not, what support is available
-5. **Growth pathways:** Employees who develop AI skills have visible opportunities to apply them — in their current role, in AI champion positions, or in new roles
+1. **Augmentation-first, by design and stated openly.** Initial AI initiatives support existing teams. Where a task is automated end to end — as most invoice handling now is (Lesson 23) — Meridian says so plainly and plans the redeployment in advance. The accounts payable team moved its freed time to supplier queries and payment-term analysis.
+2. **Invest in learning.** Every employee gets access to AI literacy resources; managers get structured programs (Lesson 17).
+3. **Redesign roles with the people in them.** When AI changes a role significantly, the people affected help redesign it.
+4. **Communicate regularly and honestly.** Marcus and Sarah update staff each quarter on what is changing, what isn't, and what support exists.
+5. **Check the law first.** No AI tool is used on or about employees without Elena's team confirming the notice and oversight duties for each country.
 
 ## Role Design Questions
 
-When AI is introduced to a role, these questions help guide thoughtful redesign:
+When AI is introduced to a role, work through these with the person in it:
 
-1. What specific tasks or activities will AI support or handle?
-2. What time does that free up, and how should that time be used?
-3. What new skills or capabilities does the person need to work effectively with AI?
-4. What training or support will be provided?
-5. How will success be measured in the evolved role?
-6. How does this role connect to others — what coordination is needed?
-
-Answering these questions with the affected person — not just about them — produces better outcomes than top-down role design.
+1. Which tasks will AI support, and which will it take over completely?
+2. What time does that free up, and how should it be used?
+3. What new skills does the person need, and what training will be provided?
+4. How will success be measured in the evolved role?
+5. What notice or consultation does the law require here?
 
 ## What This Means for Your Organization
 
-- Most AI in enterprises is augmentation, not automation. Frame the conversation accordingly.
-- Invest in education. It's the highest-leverage talent strategy for AI adoption.
-- Evolve roles intentionally with the people in them, not despite them.
-- Communicate clearly and regularly. Uncertainty is often harder to navigate than change itself.
+- Don't assume augmentation. Decide, use case by use case, where you want AI to support people and where you will automate — and say which is which.
+- Use the labor-market data to set expectations: lots of task change, slower headcount change, and a clear shift toward job redesign.
+- Invest in education, and pair it with actual role redesign; training without redesign changes little.
+- Check notice and consultation duties before AI is used on or about employees.
 
 ## Common Mistakes
 
-- **Framing AI as "automation of jobs"** — Most enterprise AI augments rather than replaces. The framing affects how employees engage.
-- **Underinvesting in learning** — Expecting people to work effectively with AI tools without providing time and resources to learn is setting them up for frustration.
-- **Top-down role redesign** — Redesigning roles without involving the people in them typically produces worse outcomes than collaborative redesign.
-- **Inconsistent communication** — Sporadic communication creates uncertainty. Regular, clear messages help people navigate change.
+- **Repeating "augment, not replace" without checking** — If a system automates whole tasks, people will notice. Credibility comes from saying what is actually happening.
+- **Training without redesign** — Teaching people new tools while leaving their roles unchanged wastes the investment.
+- **Top-down role redesign** — Redesigning roles without the people in them produces worse results and more resistance.
+- **Skipping the legal check** — Workplace emotion recognition is banned in the EU, and notice duties apply in the EU and Illinois.
 
 ## Key Takeaways
 
-- AI impact on work is a spectrum from augmentation to automation, with most enterprise AI toward the augmentation end.
-- Roles evolve in three patterns: scope expansion, expertise deepening, and skills emphasis shift.
-- Education is the #1 talent strategy adjustment that organizations make in response to AI (Deloitte 2026).
-- Leading organizations approach workforce evolution intentionally, not reactively — with clear communication, investment in learning, and collaborative role design.
+- Augmentation-first is a choice, not the default: in Anthropic's business (API) traffic, 77% of transcripts showed automation patterns ([Anthropic, September 2025](https://www.anthropic.com/research/anthropic-economic-index-september-2025-report)), and agentic work has grown since.
+- WEF projects net job growth by 2030 (170M created, 92M displaced) with nearly 40% of skills changing ([WEF, January 2025](https://www.weforum.org/media/future-of-jobs-report-2025-78-million-new-job-opportunities-by-2030-but-urgent-upskilling-needed-to-prepare-workforces)).
+- Job redesign spread quickly in 2026 ([Deloitte, January 2026](https://www.deloitte.com/content/dam/assets-shared/docs/about/2025/state-of-ai-2026-global.pdf): 84% had not redesigned jobs; [Deloitte, October 2026](https://www.deloitte.com/us/en/about/press-room/enterprise-ai-enters-an-roi-reckoning.html): 60% had at least moderately).
+- Roles evolve through scope expansion, deeper expertise and shifting skills — when leaders redesign them deliberately and with the people in them.
+- AI used on or about employees carries legal duties: an EU ban on workplace emotion recognition, EU worker information from December 2027, and Illinois notice since January 2026.
 
 ## Next Lesson
 
-Strategy, governance, operating model, workforce — all of these live within a broader organizational context: culture. In Lesson 21, we'll explore how to **build an AI-ready culture** — the practices and norms that sustain AI adoption over time.
+Strategy, governance, operating model, workforce — all of these live inside a broader organizational context: culture. In Lesson 21, we'll explore how to **build an AI-ready culture** — the practices and norms that sustain AI adoption over time.
