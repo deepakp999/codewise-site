@@ -21,9 +21,9 @@ next_slug: "the-ai-operating-model"
 
 Sarah (CEO) and Marcus (CHRO) discussed the people dimension of Meridian's AI strategy. Marcus observed: "We can buy the best technology and design the best governance, but if people across the organization don't understand and engage with AI thoughtfully, we won't see the results."
 
-PwC's 2026 AI predictions reinforce this view: technology typically delivers only about 20% of an AI initiative's value. The other 80% comes from how work is redesigned and how people engage with the new capabilities ([PwC 2026](https://www.pwc.com/us/en/tech-effect/ai-analytics/ai-predictions.html)).
+PwC makes a similar argument in its 2026 AI business predictions (December 2025): technology delivers only about 20% of an initiative's value, and the other 80% comes from redesigning work ([PwC, December 2025](https://www.pwc.com/gx/en/1/issues/tech-data-ai/ai-predictions.rhs.html)). That is a prediction and a rule of thumb, not a measured result, but it is a useful one for planning.
 
-This is why change management isn't a supporting function for AI initiatives — it's the primary driver of success.
+It is why, in this course, change management is treated as a main driver of AI results rather than a supporting function.
 
 ## The Three Phases
 
@@ -38,7 +38,7 @@ This is why change management isn't a supporting function for AI initiatives —
 - Honest acknowledgment of uncertainties and evolving areas
 
 **Common concerns to address:**
-- "Will AI affect my role?" — Provide clarity on how roles may evolve and what support is available
+- "Will AI affect my role?" — Provide clarity on how roles may evolve and what support is available. Be honest that the answer is still forming: in McKinsey's *State of AI in 2026* (August 2026), 39% of respondents expect AI to reduce their organization's total headcount in the next year, while only 14% reported an AI-related decline in the past year ([McKinsey, August 2026](https://www.mckinsey.com/capabilities/quantumblack/our-insights/the-state-of-ai)). Expectations are running ahead of what has happened so far, and people read the headlines too. A specific, honest answer for your teams lands better than general reassurance.
 - "Is this another initiative that will fade?" — Demonstrate sustained leadership commitment
 - "Do I need to learn to code?" — Clarify what skills matter (most people need literacy, not technical skills)
 
@@ -69,7 +69,7 @@ When launching an AI initiative, involve the affected team from the beginning. P
 
 ### Be Specific
 
-"We're going to use AI to help our teams work more effectively" is too vague to be useful. "We're implementing a document processing tool that will reduce the manual review time for invoices by about 75%, starting with the accounts payable team in Q2" gives people something concrete to engage with.
+"We're going to use AI to help our teams work more effectively" is too vague to be useful. "We're implementing a document processing tool that will reduce the manual review time for invoices by about 70%, starting with the accounts payable team in Q2" gives people something concrete to engage with.
 
 ### Be Honest About Uncertainty
 
@@ -111,7 +111,8 @@ All four groups are valuable. Enthusiasts drive momentum. Skeptics improve quali
 
 ## Key Takeaways
 
-- Technology delivers about 20% of AI value; how people engage delivers the other 80% (PwC 2026).
+- PwC argues that technology delivers about 20% of an initiative's value and redesigning work delivers the other 80% ([PwC, December 2025](https://www.pwc.com/gx/en/1/issues/tech-data-ai/ai-predictions.rhs.html)). Treat it as a planning rule of thumb.
+- Workforce expectations are running ahead of reality (McKinsey, August 2026: 39% expect AI-related headcount cuts next year; 14% saw one last year — [McKinsey](https://www.mckinsey.com/capabilities/quantumblack/our-insights/the-state-of-ai)), so honest, specific messaging matters.
 - AI adoption moves through three phases: awareness, engagement, institutionalization. Each requires different leadership actions.
 - Communication should be specific, honest, proactive, and sustained over time.
 - Different groups engage with change differently — enthusiasts, open-minded, skeptical, concerned. Effective change management addresses all four.

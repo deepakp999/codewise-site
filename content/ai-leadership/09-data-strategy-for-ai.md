@@ -21,7 +21,7 @@ next_slug: "build-buy-partner"
 
 Meridian's data readiness assessment (Lesson 8) had revealed clear gaps: fragmented systems, inconsistent data formats, manual processes, and limited governance. Priya (CTO) and David (CFO) worked together on a plan. David's condition: "Show me a phased approach. We're not going to fix everything at once, and I need to see each phase connected to a business outcome."
 
-Priya designed a six-month data readiness roadmap that Meridian would execute BEFORE scaling their AI initiatives. The logic was simple: invest three months in data foundations, and the subsequent AI projects would be faster, cheaper, and more reliable than if they'd skipped ahead.
+Priya designed a 16-week data readiness roadmap, to run before and alongside the first AI initiatives. The logic was simple: by about week 10 the missing product-line data would be integrated so the forecasting model could start training on it, and by week 16 quality monitoring and ownership would be in place for both first-wave use cases. Skipping ahead would only have moved the delays into the AI projects themselves.
 
 ## Step 1: Data Audit — Know What You Have
 
@@ -32,6 +32,7 @@ Before building anything, inventory your current data landscape:
 - **Who owns it?** Named individual or team responsible for each dataset
 - **How is it updated?** Real-time, daily batch, weekly manual entry, ad hoc
 - **What's the quality?** Known issues, gaps, inconsistencies
+- **What documents matter?** For GenAI use cases, include the document collections (policies, manuals, knowledge bases) and who can see them (Lesson 8's documents and knowledge check)
 
 The audit doesn't need to be exhaustive. Start with the data relevant to your top 2–3 AI use cases (from the Opportunity Matrix in Lesson 7). Expand over time.
 
@@ -62,7 +63,7 @@ Governance establishes who is responsible for data and how it's managed:
 
 **Access and Security:** Define who can access what data, at what level of detail, and under what conditions. This becomes critical when AI systems process data at scale.
 
-**Policies:** Document policies for data classification, retention, privacy (GDPR, CCPA), and usage in AI systems. These policies should be living documents, reviewed quarterly.
+**Policies:** Document policies for data classification, retention, privacy (GDPR in the EU, US state laws such as CCPA, and India's DPDP Act and Rules, which entered an 18-month phased compliance period in November 2025, per the [Press Information Bureau](https://pib.gov.in/PressReleasePage.aspx?PRID=2190655)), and usage in AI systems. These policies should be living documents, reviewed quarterly.
 
 **Meridian's approach:** They started with a "lightweight governance" model — data owners for five key domains, a monthly data quality review, and a one-page acceptable use policy for AI tools. They planned to formalize the governance structure over the next year as AI usage expanded.
 
@@ -84,7 +85,7 @@ The choice between centralized (warehouse) and decentralized (data mesh) archite
 |---|---|
 | **Centralized (data warehouse)** | Smaller data teams, fewer sources, need for consistency |
 | **Decentralized (data mesh)** | Large organizations, many business units, strong domain expertise |
-| **Hybrid** | Most common — central platform with domain-level ownership |
+| **Hybrid** | A common middle path — central platform with domain-level ownership |
 
 **Meridian's approach:** They already had Snowflake as their data warehouse. The gap was that four product lines' data hadn't been integrated. The data team built pipelines to bring those sources into Snowflake — a focused, scoped integration effort rather than a boil-the-ocean initiative.
 
@@ -116,11 +117,11 @@ The most important conceptual shift in data strategy is treating data as a **pro
 | Quality is checked when problems arise | Quality is monitored continuously |
 | Documentation is sparse | Documentation is part of the product |
 | One team creates, many teams struggle to use | One team creates, many teams self-serve |
-| AI team spends 80% of time cleaning data | AI team spends 80% of time building models |
+| AI teams spend much of their time finding and cleaning data | AI teams spend most of their time building and improving models |
 
 The data product mindset has a direct impact on AI economics: when a clean, reliable "Sales Transactions" data product exists, every AI initiative that needs sales data benefits. Build it once, serve it many times. This is how data investments compound.
 
-## The Data Readiness Roadmap Template
+## The 16-Week Data Readiness Roadmap
 
 | Phase | Timeframe | Activities | Business Outcome |
 |---|---|---|---|
@@ -131,13 +132,13 @@ The data product mindset has a direct impact on AI economics: when a clean, reli
 | 5. DataOps | Weeks 10–16 | Automate quality checks, pipeline monitoring, alerting | Sustainable data operations |
 | 6. Data products | Ongoing | Formalize key datasets as products with SLAs | Reusable foundation for scaling AI |
 
-**Note:** Phases overlap. You don't finish one before starting the next. And the timeline compresses if you scope the effort to 2–3 priority use cases rather than the entire organization.
+**Note:** Phases overlap. You don't finish one before starting the next. Sixteen weeks is realistic only because the scope is two or three priority use cases, not the whole organization. Meridian used exactly this template, and the same 16-week timeline appears in its strategy document (Lesson 11).
 
 ## What This Means for Your Organization
 
-- Data strategy is AI strategy. The organizations that invest in data foundations first reach production AI faster and more reliably than those that skip ahead.
+- Data strategy is AI strategy. In this course's view, organizations that invest in data foundations first reach production AI faster and more reliably than those that skip ahead (Gartner's prediction on abandoned projects in Lesson 8 points the same way).
 - Start scoped: build data readiness for your top 2–3 use cases, not for the entire enterprise. Expand as you learn.
-- The data product mindset is the highest-leverage concept in this lesson. One well-maintained data product can serve dozens of AI initiatives over time.
+- The data product mindset is the highest-leverage concept in this lesson. One well-maintained data product can serve many AI initiatives over time.
 
 ## Common Mistakes
 
@@ -152,7 +153,7 @@ The data product mindset has a direct impact on AI economics: when a clean, reli
 - Scope data work to your priority AI use cases. Don't try to fix everything at once.
 - The data product mindset — treating clean data as a reusable product with ownership and SLAs — is the highest-leverage investment for long-term AI success.
 - DataOps transforms data quality from periodic cleanup to continuous operations.
-- The roadmap template in this lesson can be adapted immediately to your organization's context.
+- The 16-week roadmap template in this lesson can be adapted immediately to your organization's context.
 
 ## Next Lesson
 

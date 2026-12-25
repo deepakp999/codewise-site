@@ -47,7 +47,9 @@ SaaS tools process data in the vendor's cloud. For regulated industries, this ra
 
 Data readiness also affects the decision: building custom AI requires clean, sufficient, well-structured data. If your data isn't there yet, a SaaS tool that works with less data preparation may deliver value faster while you build foundations.
 
-**Sensitive/regulated data → lean toward BUILD or on-premise PARTNER.** Data not yet AI-ready → lean toward BUY (for now).
+For GenAI specifically, "build" no longer has to mean training a model. Many organizations build on top of an existing model, either a closed model through a vendor's API or an open-weight model run inside their own environment (Lesson 3). The open-weight route is often how regulated data stays in-house.
+
+**Sensitive/regulated data → lean toward BUILD (possibly on an open-weight model) or an on-premise PARTNER.** Data not yet AI-ready → lean toward BUY (for now).
 
 ### Factor 3: Total Cost of Ownership
 
@@ -59,9 +61,15 @@ Compare the full cost, not just the sticker price:
 | Ongoing maintenance | Your team maintains it | Vendor maintains it | Depends on contract |
 | Customization | Unlimited | Limited to vendor's features | Negotiable |
 | Scaling cost | Infrastructure scales with usage | Per-user or per-transaction pricing | May need renegotiation |
+| Usage / inference cost | You pay per token to a model provider, or run your own compute; grows with volume | Often bundled, but many AI features now carry usage-based or "credit" charges | Usually passed through to you |
+| Model switching | You can change models, but must re-test prompts and outputs | Vendor chooses the model; you inherit its changes | Negotiable; write it into the contract |
 | Hidden costs | Talent retention, model retraining | Vendor lock-in, data migration | Knowledge transfer |
 
 A SaaS subscription looks cheaper initially but may cost more over 3–5 years at scale. A custom build looks expensive initially but may cost less if you have high volume and strong internal capability.
+
+**Inference cost deserves its own line.** For GenAI and agents, a large share of cost arrives with every use, not at go-live. Deloitte's State of AI in the Enterprise (October 2026) found that 71% of organizations track total AI inference and API spend, but only 44% track the per-unit cost of inference ([Deloitte, Oct 2026](https://www.deloitte.com/us/en/about/press-room/enterprise-ai-enters-an-roi-reckoning.html)). Ask every option, build, buy or partner, for an estimate of cost per invoice, per ticket or per document at your expected volume, and how that changes if usage doubles.
+
+**Model switching deserves one too.** Models are replaced often. Ask what happens when the underlying model changes: who re-tests the outputs, who pays, and whether you can stay on the old version for a period.
 
 ### Factor 4: Speed to Value
 
@@ -100,12 +108,20 @@ When evaluating vendors, consider these areas:
 
 **Roadmap alignment:** Is the vendor investing in capabilities you'll need in 2–3 years? Are they dependent on a single model provider that could change terms?
 
-**Commercial terms:** What happens if you want to leave? Is there a data portability clause? How does pricing scale with volume?
+**Commercial terms:** What happens if you want to leave? Is there a data portability clause? How does pricing scale with volume, including usage-based AI charges?
+
+**"Agentic" claims:** If a product is sold as an AI agent, ask it to show what it does on its own, which systems it can act in, and how actions are logged and reversed. Gartner warns of "agent washing", where existing assistants, automation scripts and chatbots are rebranded as agents; it estimates that only about 130 of the thousands of vendors marketing agentic AI are genuine, and predicts that over 40% of agentic AI projects will be cancelled by the end of 2027 because of rising costs, unclear value or weak risk controls ([Gartner, June 2025](https://www.gartner.com/en/newsroom/press-releases/2025-06-25-gartner-predicts-over-40-percent-of-agentic-ai-projects-will-be-canceled-by-end-of-2027)).
+
+## The Build Side Is Getting Cheaper
+
+One shift is changing the arithmetic. AI coding tools make it faster for internal teams to build small, specific applications that used to justify a software purchase. In McKinsey's State of AI (August 2026), 32% of respondents say their organization decided against buying at least one software product or feature because agentic coding tools let them build it in-house ([McKinsey, Aug 2026](https://www.mckinsey.com/capabilities/quantumblack/our-insights/the-state-of-ai)).
+
+That doesn't make building free. Whatever you build, you also maintain, secure and support. But for narrow internal tools, "build" deserves a fresh look rather than a reflexive "we're not a software company."
 
 ## What This Means for Your Organization
 
-- Most organizations will use a mix: buy for commodity capabilities, build for differentiators, partner for initial acceleration.
-- Data readiness shapes this decision more than most leaders realize. If your data isn't ready, building custom AI will stall — buying a SaaS tool that works with less preparation may be the pragmatic first step.
+- Many organizations end up with a mix: buy for commodity capabilities, build for differentiators, partner for initial acceleration.
+- Data readiness shapes this decision more than it may first appear. If your data isn't ready, building custom AI will stall — buying a SaaS tool that works with less preparation may be the pragmatic first step.
 - Revisit build-vs-buy decisions as your organization matures. What you buy today (because you lack internal capability) you might build in-house next year (once you've developed the team and data foundations).
 
 ## Common Mistakes
@@ -113,14 +129,15 @@ When evaluating vendors, consider these areas:
 - **Building everything because "we want to own the IP"** — Owning custom AI is only valuable if the capability is a differentiator. Building a custom email classification system when a commercial tool does the same thing is a misallocation of scarce AI talent.
 - **Buying without evaluating data portability** — If you can't export your data and models when a vendor relationship ends, you're locked in. Always negotiate data portability.
 - **Assuming a vendor's demo reflects your reality** — Vendor demos use clean, curated data. Ask for performance metrics on data similar to yours, or request a proof-of-concept on your actual data.
-- **Ignoring total cost of ownership** — A $50K/year SaaS tool processing 10 million documents costs $5 per thousand. At Meridian's scale, that's reasonable. At 10x scale, building might be cheaper.
+- **Ignoring total cost of ownership** — Meridian's invoice tool costs about $60K a year in subscription, with inference included, for about 96,000 invoices (8,000 a month): roughly 63 cents an invoice before implementation costs. That's reasonable at Meridian's scale. At ten times the volume, or if usage charges climb, building on a model directly might be cheaper. Do the per-unit arithmetic for every option.
 
 ## Key Takeaways
 
 - Build when AI is a competitive differentiator and you have the data and talent. Buy when the capability is a commodity and speed matters. Partner when you need expertise to get started.
 - Data readiness is a decisive factor — it affects not just whether AI works, but which approach is practical.
-- Most organizations use a mix of all three approaches, evolving over time as internal capabilities grow.
-- When buying, evaluate data handling, transparency, portability, and total cost of ownership — not just features and price.
+- Many organizations use a mix of all three approaches, evolving over time as internal capabilities grow.
+- When buying, evaluate data handling, transparency, portability and total cost of ownership, including usage-based inference cost and what happens when the model changes.
+- Test "agentic" claims: ask what the product does on its own, in which systems, with what logging. Agent washing is common.
 
 ## Next Lesson
 

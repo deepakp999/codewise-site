@@ -36,7 +36,7 @@ They realized the answer depends on what you're measuring and which type of AI y
 - Data infrastructure was built for reporting, not for AI
 - AI discussions are primarily about awareness and possibilities
 
-**What Meridian found here:** GenAI adoption. Individual teams used ChatGPT and Copilot informally, but there was no enterprise approach, no policy, and no measurement.
+**What Meridian found here:** GenAI adoption. Individual teams used ChatGPT and Microsoft 365 Copilot informally, but there was no enterprise approach, no policy, and no measurement.
 
 ### Stage 2: Experimenting
 
@@ -70,7 +70,7 @@ They realized the answer depends on what you're measuring and which type of AI y
 - AI capability is a competitive advantage and part of the company's identity
 - Leadership regularly reviews AI portfolio performance alongside other business metrics
 
-**What Meridian found here:** Not yet — and that's fine. Most organizations haven't reached this stage. According to Deloitte's 2026 survey, only 34% of organizations describe their AI impact as "truly transformative" — the majority are still in earlier stages ([Deloitte 2026](https://www.deloitte.com/us/en/what-we-do/capabilities/applied-artificial-intelligence/content/state-of-ai-in-the-enterprise.html)).
+**What Meridian found here:** Not yet — and that's fine. Most organizations haven't reached this stage. In Deloitte's State of AI in the Enterprise, 34% of organizations said they were starting to use AI to deeply transform their business in the January 2026 edition ([Deloitte, Jan 2026](https://www.deloitte.com/content/dam/assets-shared/docs/about/2025/state-of-ai-2026-global.pdf)), and only 25% said they were doing so in the October 2026 edition ([Deloitte, Oct 2026](https://www.deloitte.com/us/en/about/press-room/enterprise-ai-enters-an-roi-reckoning.html)). Deep transformation is the exception, not the norm.
 
 ## The Five Dimensions of AI Readiness
 
@@ -88,7 +88,7 @@ Maturity isn't just about how many AI projects you have. It spans five dimension
 |---|---|---|---|
 | Data in silos, quality unknown | Data cleaned for specific pilots | Data pipelines and quality frameworks | Data treated as strategic asset with continuous governance |
 
-This dimension deserves special attention. According to the World Economic Forum, fewer than one in five organizations report high maturity in data readiness ([WEF 2026](https://www.weforum.org/stories/2026/01/why-data-readiness-is-now-a-strategic-imperative-for-businesses/)). We'll dedicate two full lessons to data readiness in Module 2.
+This dimension deserves special attention. In a Capgemini Research Institute survey of large organizations, fewer than one in five reported high levels of data readiness ([Capgemini Research Institute, July 2025](https://www.capgemini.com/news/press-releases/trust-and-human-ai-collaboration-set-to-define-the-next-era-of-agentic-ai-unlocking-450-billion-opportunity-by-2028/)). We'll dedicate two full lessons to data readiness in Module 2.
 
 **3. Talent** — Do you have the people and skills?
 
@@ -147,16 +147,16 @@ For each dimension, rate your organization's maturity for both classical ML and 
 - **Overestimating maturity based on one success** — Having a single AI project in production doesn't mean the organization is at "Scaling" maturity. Assessment should look across all five dimensions.
 - **Assessing only GenAI maturity** — Many organizations are more mature in classical ML than they realize. Assessing both separately gives a more accurate picture.
 - **Treating maturity as a race** — Not every organization needs to reach Stage 4. The right maturity level depends on your industry, competitive dynamics, and strategic priorities.
-- **Ignoring data readiness** — Data consistently emerges as the constraining dimension in maturity assessments. It deserves the most honest evaluation.
+- **Ignoring data readiness** — Data is one of the dimensions that most often holds organizations back, alongside talent: in Deloitte's January 2026 survey only 40% felt highly prepared on data management and 20% on talent ([Deloitte, Jan 2026](https://www.deloitte.com/content/dam/assets-shared/docs/about/2025/state-of-ai-2026-global.pdf)). It deserves an honest evaluation.
 
 ## Key Takeaways
 
 - AI maturity is a profile across five dimensions (strategy, data, talent, governance, technology), not a single score.
 - Assess maturity separately for classical ML and GenAI — most organizations have different levels for each.
-- Data readiness is the most common constraint, with fewer than one in five organizations reporting high maturity.
+- Data readiness is a common constraint, with fewer than one in five large organizations reporting high data readiness. Talent is the other dimension where few feel prepared.
 - The lowest-scoring dimension typically constrains overall AI capability. Focus investment there first.
 - Module 1 is complete — you now have AI literacy: the landscape, the toolkit, how it works, how it creates value, and where you stand.
 
 ## Next Lesson
 
-Module 1 is complete. You have the AI literacy foundation. In Module 2, we shift from understanding to strategy. Lesson 6 opens with a critical distinction: **AI Strategy vs AI Activity** — why most organizations confuse using AI tools with having an AI strategy, and how to build something that actually guides decisions.
+Module 1 is complete. You have the AI literacy foundation. In Module 2, we shift from understanding to strategy. Lesson 6 opens with a critical distinction: **AI Strategy vs AI Activity** — why using AI tools is not the same as having an AI strategy, and how to build something that actually guides decisions.

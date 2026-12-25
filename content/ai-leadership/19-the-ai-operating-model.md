@@ -1,6 +1,6 @@
 ---
 title: "The AI Operating Model — Centralized, Federated, or Hybrid?"
-description: "How to structure AI ownership, accountability, and budget across the enterprise. The trade-offs between centralized centers of excellence, federated teams, and hybrid models."
+description: "How to structure AI ownership, accountability and budget: the trade-offs between a central center of excellence, federated teams and hybrid models, what the evidence says, who owns agents, and a decision table."
 order: 19
 module: "ai-people"
 module_title: "People, Culture, and Change Management"
@@ -16,12 +16,13 @@ next_slug: "ai-and-workforce"
 - Trade-offs between each approach
 - How to choose the right model for your organization's stage
 - How operating models typically evolve
+- Where a Chief AI Officer and an agent platform fit
 
 ## The Meridian Story
 
 With talent strategy and change management approaches in place, Sarah (CEO) raised an organizational question: "Where does AI ownership sit in our org structure? Is this Priya's responsibility? Should each business unit own their AI initiatives? Should we create a new function?"
 
-The team realized this wasn't just an org chart question — it would affect speed, consistency, and accountability for years to come.
+The team realized this wasn't just an org chart question — it would affect speed, consistency and accountability for years to come. David (CFO) added one more: "And when an AI agent does something wrong, whose budget and whose name is on it?"
 
 ## The Three Primary Models
 
@@ -138,7 +139,40 @@ Most organizations follow a maturity progression:
 | Scaling (Stage 3) | Hybrid | Combine central platform with business proximity |
 | Transforming (Stage 4) | Hybrid or Federated | AI capability embedded throughout |
 
-There's no single "right" model — the right model depends on stage, organizational structure, and culture.
+There's no single "right" model — the right model depends on stage, organizational structure and culture.
+
+## What the Evidence Says
+
+The research doesn't crown one model, but it points in a consistent direction: shared foundations at the center, ideas and ownership close to the business.
+
+- IBM's Institute for Business Value surveyed more than 600 Chief AI Officers in 22 countries for a study released in July 2025. It found that organizations where the CAIO drives a centralized or hub-and-spoke operating model can realize a **36% higher ROI** on AI initiatives ([IBM, July 2025](https://mea.newsroom.ibm.com/IBM-DFF-CAIO-study)).
+- Deloitte's *State of AI in the Enterprise* (January 2026) recommends "decentralized innovation supported by centralized control" for technology and data infrastructure. It also found that 53% of companies had considered pod-based or non-hierarchical team models, but only 16% had moved to them to a great extent ([Deloitte, January 2026](https://www.deloitte.com/content/dam/assets-shared/docs/about/2025/state-of-ai-2026-global.pdf)).
+- McKinsey's *State of AI in 2026* (August 2026) found AI high performers twice as likely as others to say senior leaders visibly commit to AI initiatives and to have defined processes for measuring impact ([McKinsey, August 2026](https://www.mckinsey.com/capabilities/quantumblack/our-insights/the-state-of-ai)).
+
+The common thread: whichever model you choose, a named senior owner and shared standards matter more than the shape of the boxes.
+
+## A Decision Table
+
+Use these questions with your leadership team. Each answer leans toward one model; the pattern across them is your starting point.
+
+| Question | If the answer is… | It leans toward |
+|---|---|---|
+| How many AI specialists do we have? | Fewer than about ten | Centralized |
+| How similar are our business units' data and processes? | Very different | Federated or hybrid |
+| How strong is our data platform? | Fragmented, many silos | Centralized or hybrid (fix the foundation once) |
+| How much regulatory exposure do our AI uses carry? | High-risk uses (hiring, credit) in the EU | A central review function in any model |
+| Do business units already fund their own technology? | Yes, with strong autonomy | Federated or hybrid |
+| Are we running or planning AI agents? | Yes | A central agent platform in any model |
+| What is our maturity stage (Lesson 5)? | Exploring or Experimenting | Centralized; Scaling: hybrid |
+
+## Where the CAIO and the Agent Platform Fit
+
+**Executive owner.** A Chief AI Officer is one way to give AI a single accountable executive; giving the role to the CTO, CDO or COO is another (see Lesson 17). In a hybrid model, the executive owner runs the hub and chairs or sponsors the governance committee.
+
+**Agents raise a new ownership question.** An agent acts — it sends messages, updates records, triggers payments. In Deloitte's October 2026 survey, 40% of companies let AI systems take actions without human approval at least to a moderate degree, and nearly one in four (23%) said accountability is unclear when AI produces a negative outcome ([Deloitte, October 2026](https://www.deloitte.com/us/en/about/press-room/enterprise-ai-enters-an-roi-reckoning.html)). The course recommends splitting the answer in two:
+
+- **The hub owns the agent platform** — agent identities, permission limits, approval gates, action logs and the off switch. These are the same for every agent, so build them once.
+- **The business owns each agent's work** — a named business owner is accountable for what their agent does, the same way they are for what their team does.
 
 ## Meridian's Operating Model Decision
 
@@ -156,10 +190,12 @@ Meridian's leadership chose a hybrid model:
 - Drive adoption within their teams
 - Provide business context for prioritization
 
-**Cross-functional AI Governance Committee:**
+**Cross-functional AI Governance Committee (from Lesson 12):**
 - Reviews and approves new initiatives
-- Includes leaders from technology, finance, legal, HR, and rotating business unit representatives
+- Priya (CTO), David (CFO), Elena (General Counsel) and one rotating business unit leader; Marcus (CHRO) joins when an initiative affects roles or employee data
 - Meets monthly
+
+**Agents:** The hub runs the agent platform; each agent has a named business owner. Priya remains the executive owner of AI; the CAIO question is parked until Meridian reaches the Scaling stage (Lesson 17).
 
 The hybrid model gave Meridian centralized governance and shared platforms while keeping business units close to use case identification.
 
@@ -181,6 +217,7 @@ Defining how AI investment is funded clarifies who owns what and reduces conflic
 - The right model depends on your stage, structure, and culture — not on what other organizations are doing.
 - Plan to evolve. The model that fits at the Experimenting stage may not fit at the Scaling stage.
 - Whatever model you choose, define clearly: who owns what, how decisions are made, how budget flows, and how coordination happens.
+- If you run agents, decide now who owns the platform and who owns each agent's actions.
 
 ## Common Mistakes
 
@@ -188,6 +225,7 @@ Defining how AI investment is funded clarifies who owns what and reduces conflic
 - **Centralizing forever** — Centralized models can become bottlenecks as demand grows. Plan to evolve toward hybrid or federated as the organization matures.
 - **Hybrid in name only** — A hybrid model that doesn't clearly define central vs distributed responsibilities becomes ambiguous and slow.
 - **Ignoring budget structure** — Operating model and budget structure should align. Mismatched structures create friction and unclear accountability.
+- **Agents with no owner** — An agent built by a central team and used by a business unit can end up owned by nobody. Name the owner before it goes live.
 
 ## Key Takeaways
 
@@ -195,6 +233,8 @@ Defining how AI investment is funded clarifies who owns what and reduces conflic
 - Most organizations evolve from centralized → hybrid as they mature. Federated typically emerges only at advanced maturity.
 - The right model depends on stage, structure, and culture — there's no universal answer.
 - Operating model affects budgeting, accountability, and speed. Choose deliberately.
+- Evidence favors shared foundations at the center with ownership close to the business ([IBM, July 2025](https://mea.newsroom.ibm.com/IBM-DFF-CAIO-study): 36% higher ROI where CAIOs drive centralized or hub-and-spoke models).
+- For agents: the hub owns the platform and its controls; a named business owner is accountable for each agent's work.
 - Plan to evolve as your organization's AI maturity grows.
 
 ## Next Lesson

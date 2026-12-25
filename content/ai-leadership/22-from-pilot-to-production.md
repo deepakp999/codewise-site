@@ -1,6 +1,6 @@
 ---
-title: "From Pilot to Production — Why Most AI Pilots Fail to Scale"
-description: "Research shows most enterprise AI pilots don't reach production. Understand the specific barriers and the patterns that separate successful initiatives from stalled ones."
+title: "From Pilot to Production — Why Many AI Pilots Stall"
+description: "Many enterprise AI pilots never deliver measurable value at scale. What the research actually says, the five barriers that stall pilots, and a practical pilot-to-production checklist."
 order: 22
 module: "ai-execution"
 module_title: "Execution, Measurement, and Scaling"
@@ -9,7 +9,7 @@ prev_slug: "building-ai-culture"
 next_slug: "measuring-ai-roi"
 ---
 
-# From Pilot to Production — Why Most AI Pilots Fail to Scale
+# From Pilot to Production — Why Many AI Pilots Stall
 
 ## What You'll Learn
 - Why the gap between pilot success and production deployment is so wide
@@ -27,13 +27,12 @@ This discipline — treating pilot completion as the start of the production con
 
 ## The Scaling Gap
 
-Research across multiple sources documents the same pattern:
+Several studies describe the same pattern, though they measure different things:
 
-- MIT research referenced in Fortune's 2026 coverage reports that approximately 95% of generative AI pilots fail to reach production ([MIT/Fortune reference via RTS Labs](https://rtslabs.com/enterprise-ai-strategy/))
-- McKinsey reports that while most companies now use AI in at least one business function, fewer than a third have scaled AI across multiple functions ([McKinsey State of AI](https://www.mckinsey.com/capabilities/quantumblack/our-insights/the-state-of-ai))
-- PwC reports that only about 34% of enterprises say their AI programs produce measurable financial impact ([PwC 2026](https://www.pwc.com/us/en/tech-effect/ai-analytics/ai-predictions.html))
+- **MIT NANDA, *The GenAI Divide: State of AI in Business 2025* (August 2025).** As reported by Fortune, about 5% of generative AI pilots achieved rapid revenue acceleration, while the vast majority stalled, delivering "little to no measurable impact on P&L" ([Fortune, August 2025](https://fortune.com/2025/08/18/mit-report-95-percent-generative-ai-pilots-at-companies-failing-cfo/)). Note what this measures: P&L impact, not whether a pilot reached production. It is also based on 150 interviews, a survey of 350 employees and an analysis of 300 public deployments — a useful signal, not a census.
+- **McKinsey, *The State of AI in 2026* (August 2026).** Nearly nine in ten organizations use AI in at least one function, and 44% say they are scaling AI across the enterprise, up from 38% a year earlier. But only 37% report any EBIT impact from AI — essentially unchanged from 2025 — and about 6% qualify as AI high performers ([McKinsey, August 2026](https://www.mckinsey.com/capabilities/quantumblack/our-insights/the-state-of-ai)).
 
-These numbers point to a consistent reality: getting AI to pilot is relatively common; getting AI to sustained production value is rare.
+Together they point to the same reality: getting AI to a pilot is common, and more organizations are scaling, but turning that into measurable financial value is still the exception.
 
 ## Why Pilots Stall
 
@@ -71,7 +70,7 @@ Organizations that scale AI reliably share several patterns:
 
 **4. Clear ownership transitions.** When a pilot transitions to production, the ownership of ongoing operations is clearly transferred, with resources and accountability aligned.
 
-**5. Realistic timelines.** Pilot-to-production transition typically takes 3–6 months beyond pilot completion. Organizations that budget and plan for this avoid the "successful pilot that never deployed" pattern.
+**5. Realistic timelines.** In the course's experience, moving from pilot to production takes 3–6 months beyond pilot completion. Organizations that budget and plan for this avoid the "successful pilot that never deployed" pattern.
 
 ## The Pilot-to-Production Checklist
 
@@ -140,7 +139,7 @@ The pilot's $60K annual subscription cost was real. The $90K in production imple
 
 ## Key Takeaways
 
-- Research consistently shows that most AI pilots don't reach production — roughly 95% of GenAI pilots in MIT/Fortune research, with similar patterns across other studies.
+- Many pilots stall before they deliver value: in MIT NANDA's August 2025 study ([Fortune](https://fortune.com/2025/08/18/mit-report-95-percent-generative-ai-pilots-at-companies-failing-cfo/)), about 95% of GenAI pilots showed little to no measurable P&L impact, and [McKinsey (August 2026)](https://www.mckinsey.com/capabilities/quantumblack/our-insights/the-state-of-ai) finds only 37% of organizations reporting any EBIT impact from AI.
 - Five barriers commonly stall pilots: data at scale, integration with business processes, monitoring and operations, governance complexity, and organizational adoption.
 - Successful deployments assess production readiness during pilot planning, invest in shared infrastructure, and define "done" as production-operational.
 - The pilot-to-production checklist in this lesson is a practical tool for any initiative approaching deployment.

@@ -16,14 +16,18 @@ next_slug: "scaling-ai"
 - Leading vs lagging indicators for AI initiatives
 - How to build credible ROI narratives for boards and stakeholders
 - Why data quality improvement counts as ROI
+- The recurring AI cost lines (inference, tokens, agent runs) that ROI models often miss
+- Why perceived productivity is not measured productivity
 
 ## The Meridian Story
 
-Three months after invoice processing went live, David (CFO) asked the team for a results update. Priya prepared a report showing: 78% reduction in manual review time, 4.2 minutes average processing time (down from 14), 92% automation rate.
+Three months after invoice processing went live, David (CFO) asked the team for a results update. Priya prepared a report showing: average manual handling time per invoice down from 4.5 minutes to about 1.35 minutes (a 70% cut, in line with the pilot in Lesson 22), and 84% of invoices processed with no manual review at all — ahead of the 80% target in the strategy document (Lesson 11).
 
 David's feedback was useful: "These are impressive operational metrics. But I need to translate them for the board. What's the financial value? What would we have achieved without this? How do we know the quality didn't drop? And what's happening to the team whose work changed?"
 
 Measurement is harder than it looks. Good operational metrics don't automatically become credible ROI. Translating from operations to business value — with appropriate honesty about uncertainties — is a leadership skill.
+
+It is also where most organizations still struggle. In McKinsey's *State of AI in 2026* (August 2026), only 37% of respondents reported any EBIT impact from AI, essentially unchanged from the year before, even as adoption kept rising ([McKinsey, August 2026](https://www.mckinsey.com/capabilities/quantumblack/our-insights/the-state-of-ai)). Deloitte's October 2026 survey found 28% of companies reporting revenue gains from AI, up from 20% in its January edition ([Deloitte, October 2026](https://www.deloitte.com/us/en/about/press-room/enterprise-ai-enters-an-roi-reckoning.html)). Progress is real, but a credible ROI case is still the exception, which is exactly why a well-built one stands out to a board.
 
 ## The Three Types of AI Value
 
@@ -40,7 +44,7 @@ These are the metrics that show up directly in financial reports:
 - Account for implementation costs, not just ongoing costs
 - Acknowledge attribution uncertainty — not every improvement is AI-driven
 
-**Meridian example:** Invoice processing reduced AP team time spent on manual review by approximately 420 hours per month. At fully-loaded cost of ~$45/hour, that's ~$227K annualized operational value against an implementation + ongoing cost of approximately $150K in year one. Positive ROI in year one, expanding in year two as the infrastructure cost is already invested.
+**Meridian example:** Meridian handles about 8,000 invoices a month (Lesson 22). Saving 3.15 minutes of manual handling on each (4.5 → 1.35 minutes) frees 25,200 minutes, or about 420 hours, a month. At a fully loaded cost of ~$45/hour, that's ~$227K a year (420 × $45 × 12) against a year-one cost of about $150K — the $60K annual subscription plus $90K of production implementation from Lesson 22. Positive ROI in year one; in year two the cost falls to the $60K subscription plus running costs, so the return grows.
 
 ### 2. Soft Value (Real but Harder to Quantify)
 
@@ -54,7 +58,7 @@ Not all AI value appears cleanly in a P&L:
 
 Soft value is real even when it's difficult to quantify. The right approach is to identify it, measure what can be measured, and communicate the rest with appropriate framing.
 
-**Meridian example:** Beyond time savings, the invoice processing deployment improved consistency (92% of invoices processed identically regardless of invoice format) and reduced payment delays (average days to pay reduced from 9 to 5). These are real business values that don't appear directly in "hours saved" calculations.
+**Meridian example:** Beyond time savings, every invoice now goes through the same validation rules, whichever of the three source systems it comes from, and the average time to pay fell from 9 days to 5. These are real business values that don't appear directly in "hours saved" calculations.
 
 ### 3. Strategic Value (Compounding Over Time)
 
@@ -66,6 +70,22 @@ Some AI value compounds:
 - **Optionality** — being AI-capable makes future strategic moves feasible that wouldn't otherwise be
 
 Strategic value is often underweighted because it's hardest to quantify. But for long-term AI programs, it's often the largest category of value.
+
+## Count the Recurring AI Costs
+
+Classical IT projects are mostly an upfront build plus a fixed license. GenAI and agents add costs that grow with use, and they belong in every ROI model:
+
+| Cost line | What drives it |
+|---|---|
+| Inference / API spend | Every call to a model is billed, often per token (a unit of text) |
+| Agent runs | One agent task can trigger many model calls and tool calls |
+| Evals and monitoring | Re-running test sets on every model or prompt change, plus production monitoring |
+| Retrieval and data | Search indexes, vector databases and data pipelines that feed the model |
+| Human review | The time people spend checking outputs — often the largest hidden cost |
+
+Tracking is improving but not universal. In Deloitte's October 2026 survey, 71% of companies tracked total AI inference and API spend, 51% tracked token volume, and 44% tracked per-unit inference cost ([Deloitte, October 2026](https://www.deloitte.com/us/en/about/press-room/enterprise-ai-enters-an-roi-reckoning.html)). Per-unit cost (for example, cost per invoice processed or per customer query resolved) is the most useful of the three, because it tells you whether scaling up improves or erodes the return.
+
+Meridian's invoice subscription bundles inference into a flat fee, so the risk sits with the vendor. For the usage-priced GenAI tools on its roadmap, David asked for a cost-per-transaction line in every business case.
 
 ## Leading vs Lagging Indicators
 
@@ -100,7 +120,9 @@ Consider tracking:
 
 **4. Presenting uncertainty as certainty.** "This will save $2.3M annually" stated as a certainty when it's really a projection with assumptions builds fragility into the program. Present ranges and show your work.
 
-**5. Short-term framing for long-term value.** Some AI investments (data foundations, capability building) produce value over years. Annual ROI calculations may miss this.
+**5. Measuring perception instead of performance.** Asking people whether AI made them faster is not the same as measuring it. In a 2025 randomized study by METR, 16 experienced open-source developers took 19% longer to finish tasks when allowed to use AI tools, yet afterwards believed AI had sped them up by 20% ([METR, July 2025](https://metr.org/blog/2025-07-10-early-2025-ai-experienced-os-dev-study/)). METR itself says those results are now out of date, as the tools have improved — but the gap between perceived and measured productivity is the lasting lesson. Use surveys for adoption and satisfaction; use timed baselines for productivity.
+
+**6. Short-term framing for long-term value.** Some AI investments (data foundations, capability building) produce value over years. Annual ROI calculations may miss this.
 
 ## The ROI Communication Template
 
@@ -122,6 +144,11 @@ HARD VALUE:
 - Quantifiable financial impact with assumptions stated
 - Cost savings: $X (based on [calculation])
 - Revenue impact: $Y (based on [calculation])
+
+COSTS:
+- One-time: implementation, integration, training
+- Recurring: licenses, inference/API spend, agent runs, evals, human review
+- Cost per unit of work: $Z per [invoice / query / forecast]
 
 SOFT VALUE:
 - Quality, experience, risk reduction
@@ -163,6 +190,8 @@ This structure combines rigor with honesty — the combination that builds credi
 - Establish baselines before deployment. Without a baseline, you can't demonstrate change.
 - Track both leading indicators (early signals) and lagging indicators (final results).
 - Data quality improvements resulting from AI work have organization-wide value beyond the initiating initiative.
+- Count the recurring costs that grow with use — inference, tokens, agent runs, evals, human review — and report cost per unit of work.
+- Measure productivity with baselines, not opinions; perceived gains can differ sharply from measured ones.
 - Intellectual honesty — acknowledging uncertainty, accurate attribution, realistic framing — builds credibility that overstated claims destroy.
 
 ## Next Lesson
