@@ -1,6 +1,6 @@
 ---
 title: "What Is RAP? The ABAP RESTful Application Programming Model"
-description: "Understand the RAP architecture, the three implementation types (managed, unmanaged, query), and how CDS views become interactive business applications."
+description: "Understand the RAP architecture: data model, behavior and service layers, managed and unmanaged implementations, read-only queries, and every artifact TechMart's Sales Order app will need."
 order: 13
 module: "rap-fundamentals"
 module_title: "RAP Fundamentals"
@@ -12,135 +12,120 @@ next_slug: "rap-managed-bo"
 # What Is RAP? The Big Picture
 
 ## What You'll Learn
-- What RAP is and why SAP created it
-- The three-layer architecture: data model, behavior, service
-- The three implementation types: managed, unmanaged, query
-- How RAP connects to everything you've learned so far
-- A visual map of all RAP artifacts
+- What problem RAP solves and where it runs
+- The three layers: data model, behavior, service
+- Managed vs unmanaged implementations, and read-only queries
+- The interaction phase and the save sequence, in one picture
+- Every artifact of TechMart's Sales Order app, with the names used in Lessons 14 to 24
 
 ## The Problem RAP Solves
 
-You've built CDS views that model TechMart's data beautifully. But CDS views are read-only. Users can't create a new sales order, update a status, or delete a cancelled order through a CDS view alone.
+The CDS views from Module 2 describe TechMart's data well, but a view only reads. Users also need to create an order, change its status, add items, and get a clear error when something is wrong.
 
-In Classic ABAP, you'd solve this with BAPIs, function modules, and dynpro transactions — writing hundreds of lines of boilerplate for CRUD operations, locking, authorization, validation, and error handling.
+In classic ABAP that meant BAPIs or function modules for the updates, lock objects, update tasks, dynpro or Web Dynpro screens, and an OData service built by hand in SAP Gateway. Each application solved locking, authorization, error messages and transaction handling slightly differently.
 
-RAP eliminates that boilerplate. You define WHAT your business object does (create, update, delete, validate, execute actions), and the framework handles HOW — the OData service generation, the locking mechanism, the draft handling, the transaction management.
+The ABAP RESTful Application Programming Model (RAP) standardises all of that. You declare *what* a business object can do: which operations, which fields are read-only, which checks run on save. The RAP runtime handles *how*: the transactional buffer, locking, ETags, draft, the OData protocol. You write ABAP only for business logic.
 
-## The Three-Layer Architecture
+SAP describes RAP as its long-term strategic model for transactional Fiori apps, Web APIs and local APIs. It is available in SAP BTP ABAP environment, SAP S/4HANA Cloud Public Edition, and in Private Edition and on-premise SAP S/4HANA since release 1909 ([SAP RAP100 workshop](https://github.com/SAP-samples/abap-platform-rap100/blob/main/README.md)).
 
-Every RAP application has three layers:
-
-```
-┌──────────────────────────────────────────┐
-│  Layer 3: SERVICE                        │
-│  Service Definition + Service Binding    │
-│  → Exposes the BO as OData V2/V4        │
-│  → Consumed by Fiori, external systems   │
-├──────────────────────────────────────────┤
-│  Layer 2: BEHAVIOR                       │
-│  Behavior Definition + Implementation    │
-│  → Defines CRUD, validations, actions    │
-│  → Business logic lives here             │
-├──────────────────────────────────────────┤
-│  Layer 1: DATA MODEL                     │
-│  CDS View Entities (Interface + Project) │
-│  → The foundation you built in Module 2  │
-│  → Compositions define the BO structure  │
-└──────────────────────────────────────────┘
-```
-
-You've already built Layer 1. Modules 3 and 4 build Layers 2 and 3.
-
-## The Three Implementation Types
-
-RAP offers three patterns for different scenarios:
-
-**Managed (this course's focus):**
-The framework handles everything — database operations, locking, numbering, draft. You write only business logic (validations, actions, determinations). Best for new applications.
+## The Three Layers
 
 ```
-You define:  "Sales Order has CRUD, validate customer, action approve"
-RAP does:    INSERT/UPDATE/DELETE to database, lock handling, OData plumbing
+┌──────────────────────────────────────────────┐
+│ SERVICE                                      │
+│ Service definition: which entities           │
+│ Service binding: which protocol              │
+│   (OData V2/V4, UI or Web API)               │
+├──────────────────────────────────────────────┤
+│ BEHAVIOR                                     │
+│ Behavior definition (BDEF): operations,      │
+│   field control, validations, actions        │
+│ Behavior pool (ABAP class): the logic        │
+├──────────────────────────────────────────────┤
+│ DATA MODEL                                   │
+│ CDS view entities: root + children           │
+│ (composition tree), projections              │
+└──────────────────────────────────────────────┘
 ```
 
-**Unmanaged:**
-You handle database operations yourself. The framework provides the OData service and transaction framework, but you write the save logic. Best for wrapping existing code (BAPIs, legacy persistence).
+You built most of the data-model layer in Lessons 9 to 12. Lesson 14 adds behavior; Lesson 15 adds the service.
+
+A RAP **business object (BO)** is one composition tree plus its behavior: for TechMart, the `SalesOrder` root and its `SalesOrderItem` children. The BO is consumed in two ways: from outside through OData, and from ABAP code through EML, the Entity Manipulation Language (Lesson 16).
+
+## Implementation Types
+
+The first line of a behavior definition decides who does the database work.
+
+**Managed.** The RAP runtime provides the transactional buffer and the save: create, update and delete work out of the box, and so do locking, ETag handling and draft. You add business logic: validations, determinations, actions, authorization. This is the usual choice for new applications, and TechMart's Sales Order uses it.
 
 ```
-You define:  "Sales Order has CRUD" + you implement the SAVE method
-RAP does:    OData plumbing, transaction coordination
-You do:      INSERT/UPDATE/DELETE to database in your save method
+You declare:  create; update; delete; validation validateCustomer ...
+RAP does:     buffer, INSERT/UPDATE/DELETE, locks, draft tables
+You write:    the validation, determination and action methods
 ```
 
-**Query:**
-Read-only. No CRUD, no behavior. Used for analytical queries, search results, or data that comes from non-ABAP sources. Best for reporting views.
+**Managed with additional or unmanaged save.** As managed, but you take over (or add to) the final save, for example to write a change log or call existing persistence code. Lesson 17 covers it.
+
+**Unmanaged.** You implement every operation yourself, including the transactional buffer, locking and the save methods of a saver class. RAP still provides the OData protocol and orchestrates the phases. This suits wrapping existing application logic that already owns its buffer and persistence (Lesson 17).
+
+**Read-only queries.** Not every service changes data. A projection without behavior gives a read-only service on CDS data. When the data isn't in CDS at all, for example from an HTTP API, a **custom entity** with a query implementation class supplies it (Lesson 18).
+
+## Two Phases of a Transaction
+
+Every RAP request runs in two phases:
 
 ```
-You define:  "Product Report has read access"
-RAP does:    OData query service
-No create, update, or delete
+Interaction phase                       Save sequence
+───────────────────────────────         ──────────────────────────────
+create / update / delete / actions  →   finalize (determinations on save)
+held in the transactional buffer        check_before_save (validations)
+locks taken, draft written              save → database, COMMIT
 ```
 
-For TechMart's Sales Order app, we'll use **managed** — it's the most productive and the recommended approach for new development.
+If a validation fails in the early part of the save, nothing is written and the transaction returns to the interaction phase, so the user can fix the data. In a Fiori app the OData request triggers the commit. In your own ABAP code it's `COMMIT ENTITIES` (Lesson 16). Inside behavior methods you never commit yourself. SAP's [EML cheat sheet](https://github.com/SAP-samples/abap-cheat-sheets/blob/main/08_EML_ABAP_for_RAP.md) describes each saver method of the save sequence.
 
 ## The Artifact Map
 
-Here's every artifact in a complete RAP application. Don't memorize this — we'll build each one step by step:
+Every object of TechMart's Sales Order app, with the lesson that creates it. On the shared trial, replace `TM` in every name with your two-character code (Lesson 3).
 
-```
-ZI_TM_SalesOrder (Interface CDS View Entity)
-    ↓ defines data model + compositions
-ZI_TM_SalesOrderItem (Interface CDS View Entity - child)
-    ↓
-ZC_TM_SalesOrder (Projection CDS View Entity)
-    ↓ selects fields for this specific app
-ZC_TM_SalesOrderItem (Projection CDS View Entity - child)
-    ↓
-Behavior Definition: ZI_TM_SalesOrder
-    ↓ defines CRUD, validations, actions
-Behavior Projection: ZC_TM_SalesOrder
-    ↓ exposes which behaviors this app uses
-Behavior Implementation: zbp_i_tm_salesorder
-    ↓ ABAP class with business logic
-Service Definition: ZSD_TM_SALESORDER
-    ↓ lists which entities to expose
-Service Binding: ZSB_TM_SALESORDER_V4
-    ↓ binds to OData V4 protocol
-    ↓
-Fiori Elements App (auto-generated from annotations)
-```
+| Layer | Object | Name | Lesson |
+|---|---|---|---|
+| Data | Tables | `ztm_customer`, `ztm_salesorder` (admin columns added in 9), `ztm_soitem` | 7, 9 |
+| Data | Reference view | `ZI_TM_Customer` | 7 |
+| Data | Interface views (root, child) | `ZI_TM_SalesOrder` (first version in 7), `ZI_TM_SalesOrderItem` | 10 |
+| Data | Projection views | `ZC_TM_SalesOrder`, `ZC_TM_SalesOrderItem` | 10 |
+| Data | Access controls | `ZI_TM_SalesOrder`, `ZC_TM_SalesOrder`, ... | 12 |
+| Behavior | Behavior definition | `ZI_TM_SalesOrder` | 14 |
+| Behavior | Draft tables | `ztm_so_d`, `ztm_soi_d` | 14 |
+| Behavior | Behavior pool | `zbp_i_tm_salesorder` | 14 |
+| Behavior | Behavior projection | `ZC_TM_SalesOrder` | 14 |
+| Service | Metadata extensions (UI annotations) | `ZC_TM_SalesOrder`, `ZC_TM_SalesOrderItem` | 15 |
+| Service | Service definition | `ZUI_TM_SALESORDER` | 15 |
+| Service | Service binding (OData V4 UI) | `ZUI_TM_SALESORDER_O4` | 15 |
 
-That's 10+ artifacts, but each one is small and focused. The framework generates skeletons for most of them.
+The service names follow SAP's convention of a `UI_` prefix and an `_O4` or `_O2` suffix ([SAP Learning: OData UI services](https://learning.sap.com/courses/building-transactional-apps-with-the-abap-restful-application-programming-model/defining-an-odata-ui-service)). For the CDS views this course keeps the `ZI_`/`ZC_` prefixes from Lesson 6; SAP's newer guidance often uses `R_` for the base BO view instead, as in its RAP100 workshop.
+
+That looks like a lot, but each object is small, and ADT generates the draft tables, the behavior pool skeleton and the service binding from a few clicks. ADT also has a wizard that generates the whole stack from a table, which is worth trying *after* you've built one by hand.
 
 ## How It Connects to What You Know
 
-| You've already learned | How it maps to RAP |
+| Already learned | Role in RAP |
 |---|---|
-| CDS view entities (L06) | = Layer 1 data model |
-| Compositions (L10) | = BO structure (root + children) |
-| Associations (L07) | = Value helps and navigation |
-| Annotations (L08) | = Fiori UI generation |
-| Access control (L12) | = Authorization layer |
-| OOP interfaces (L05) | = Behavior implementation pattern |
-| Modern syntax (L04) | = Used in all implementation code |
+| View entities (L06) | Entities of the BO |
+| Associations (L07) | Navigation and value helps |
+| Annotations (L08) | Fiori elements UI (metadata extensions) |
+| Compositions (L10) | The BO's tree: root and children |
+| Access control (L12) | Which rows a user may read |
+| OOP (L05) | Behavior pool and handler classes |
+| Modern syntax (L04) | All implementation code, EML |
 
-RAP is not a new concept — it's the integration layer that connects everything you've already built.
+## Misconceptions Worth Clearing Up
 
-## Common Mistakes
-
-- **Trying to build RAP without understanding CDS** — RAP is built ON CDS. If compositions, associations, and annotations are unclear, go back to Module 2.
-- **Starting with unmanaged** — Unmanaged is for legacy integration. Start with managed. It's simpler and teaches the patterns better.
-- **Thinking RAP replaces ABAP** — RAP is a framework written in ABAP. Your business logic is still ABAP code in classes. RAP just provides the structure.
-- **Skipping the projection layer** — You could expose interface views directly, but projections give you flexibility: one interface view, multiple projections for different apps.
-
-## Key Takeaways
-
-- RAP is SAP's strategic framework for building transactional business applications in ABAP Cloud.
-- Three layers: data model (CDS), behavior (validations/actions), service (OData exposure).
-- Three types: managed (framework does persistence), unmanaged (you do persistence), query (read-only).
-- RAP integrates everything from Module 2 — CDS views, compositions, annotations, access control — into interactive applications.
-- Start with managed. It handles 90% of new application scenarios.
+- **"RAP replaces ABAP."** RAP is a programming model on top of ABAP. The logic is still ABAP in classes.
+- **"Unmanaged is the advanced version."** Unmanaged is for wrapping existing logic. Managed is the default for new code.
+- **"The projection layer is optional decoration."** It is where each app chooses its fields and operations; one base BO can serve several apps through several projections.
+- **"Fiori is the only consumer."** The same BO serves Web APIs and ABAP code through EML.
 
 ## Next Lesson
 
-Theory is over. In Lesson 14, we'll **build TechMart's Sales Order app from scratch** — the complete managed RAP business object, from CDS views through behavior definition to Fiori preview. It's the biggest lesson in the course, and by the end, you'll have a working CRUD application.
+In Lesson 14 we **build TechMart's Sales Order BO**: the behavior definition with draft and strict mode, the behavior pool, and the behavior projection, on top of the views from Lesson 10.

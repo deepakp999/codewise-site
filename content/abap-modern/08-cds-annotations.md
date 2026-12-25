@@ -1,167 +1,212 @@
 ---
-title: "CDS Annotations — UI, Search, OData, and Metadata Extensions"
-description: "Learn how CDS annotations control Fiori UI layout, search behavior, OData exposure, and how metadata extensions keep views clean."
+title: "CDS Annotations — UI, Search, and Metadata Extensions"
+description: "Learn how CDS annotations control Fiori elements layout and search, and how metadata extensions on a projection view keep your data model clean."
 order: 8
 module: "cds-views"
 module_title: "CDS Views"
-tags: ["cds annotations", "ui annotations", "metadata extensions", "fiori elements", "odata"]
+tags: ["cds annotations", "ui annotations", "metadata extensions", "fiori elements", "search"]
 prev_slug: "cds-joins-and-associations"
 next_slug: "cds-calculated-fields-and-expressions"
 ---
 
-# Annotations — UI, Search, OData, and Metadata Extensions
+# Annotations — UI, Search, and Metadata Extensions
 
 ## What You'll Learn
-- What annotations are and why they're unique to CDS
-- @UI annotations for Fiori Elements layout
-- @Search annotations for full-text search
-- @OData annotations for service behavior
-- Metadata extensions — separating UI concerns from data models
+- What annotations are and where they go
+- `@UI` annotations for Fiori elements list and object pages
+- `@Search` annotations for the search field
+- Metadata extensions and layers — keeping UI metadata out of the data model
+- Why UI annotations belong on the `ZC_` view, not the `ZI_` view
 
 ## What Are Annotations?
 
-Annotations are metadata that you attach to CDS views and fields. They don't change the data — they tell consumers (Fiori, OData, analytics) **how** to use the data.
+Annotations are metadata attached to a CDS entity or its elements. They don't change the data; they tell consumers — Fiori elements, search, analytics, the RAP runtime — **how** to use it. You've already used three: `@AccessControl.authorizationCheck`, `@EndUserText.label` and `@Semantics.amount.currencyCode`.
 
-Think of annotations like labels on a shipping box. The box content (data) doesn't change, but the labels tell the handler: "Fragile" (display as read-only), "This Side Up" (show in this position on the UI), "Express" (searchable, high priority).
+Think of labels on a shipping box. The contents don't change, but "This side up" and "Fragile" tell the handler what to do.
 
-In Classic ABAP, you'd control UI layout in dynpro screen painter or ALV field catalog. In modern ABAP, annotations do this declaratively — no code needed.
+In Classic ABAP you controlled layout in the Screen Painter or an ALV field catalog. In modern ABAP, annotations do it declaratively. A Fiori elements app reads them and builds the list report and object page; there's no frontend code to write.
 
-## @UI Annotations — Controlling Fiori Layout
+## Two Layers: `ZI_` for Data, `ZC_` for the UI
 
-```sql
-DEFINE VIEW ENTITY ZI_TM_Product
-  AS SELECT FROM ztm_product
-{
-      @UI.facet: [{ id: 'ProductInfo',
-                    type: #IDENTIFICATION_REFERENCE,
-                    label: 'Product Details',
-                    position: 10 }]
-                    
-  key @UI: { lineItem:       [{ position: 10, importance: #HIGH }],
-             identification: [{ position: 10 }],
-             selectionField: [{ position: 10 }] }
-      product_id AS ProductId,
-      
-      @UI: { lineItem:       [{ position: 20, importance: #HIGH }],
-             identification: [{ position: 20 }] }
-      name AS ProductName,
-      
-      @UI: { lineItem:       [{ position: 30 }],
-             selectionField: [{ position: 20 }] }
-      category AS Category,
-      
-      @UI: { lineItem:       [{ position: 40, importance: #MEDIUM }],
-             identification: [{ position: 40 }] }
-      price AS Price,
-      
-      @UI.hidden: true
-      created_by AS CreatedBy
-}
-```
-
-What each annotation does:
-
-| Annotation | Effect |
-|---|---|
-| `@UI.lineItem` | Show this field as a column in the list view |
-| `@UI.identification` | Show this field on the object detail page |
-| `@UI.selectionField` | Add this field as a filter on the search bar |
-| `@UI.hidden` | Don't show this field in the UI |
-| `position` | Order of the field (10, 20, 30...) |
-| `importance` | `#HIGH` always visible, `#MEDIUM` visible on larger screens, `#LOW` hidden on small screens |
-
-**This single CDS view generates a complete Fiori Elements list report + object page — no frontend code needed.** The Fiori framework reads these annotations and builds the UI automatically.
-
-## @Search Annotations
+Lesson 6 built `ZI_TM_Product`, the reusable interface view. We won't touch it. UI metadata belongs to a specific use, so we put it on a **consumption view** on top:
 
 ```sql
+@AccessControl.authorizationCheck: #NOT_REQUIRED
+@EndUserText.label: 'TechMart Product (UI)'
+@Metadata.allowExtensions: true
 @Search.searchable: true
-
-DEFINE VIEW ENTITY ZI_TM_Product AS SELECT FROM ztm_product
+define view entity ZC_TM_Product
+  as select from ZI_TM_Product
 {
+      @Search.defaultSearchElement: true
+  key ProductId,
+
       @Search.defaultSearchElement: true
       @Search.fuzzinessThreshold: 0.8
-      name AS ProductName,
-      
+      ProductName,
+
       @Search.defaultSearchElement: true
-      category AS Category,
-      
-      product_id AS ProductId
+      Category,
+
+      @Semantics.amount.currencyCode: 'Currency'
+      Price,
+
+      @Consumption.valueHelpDefinition: [{ entity: { name: 'I_Currency', element: 'Currency' } }]
+      Currency,
+
+      StockQuantity
 }
 ```
 
-This enables fuzzy search in Fiori apps. A user typing "widgt" in the search bar will find "Widget Pro" because the fuzziness threshold allows approximate matches.
+Create it as a new data definition (with your two-character code on the trial). The annotations here are about **data behavior**, not layout:
 
-## Metadata Extensions — Keep Views Clean
+- `@Metadata.allowExtensions: true` lets a metadata extension add annotations to this view. Without it, you can't create one.
+- `@Search.searchable: true` turns on the free-text search field; `@Search.defaultSearchElement: true` says which elements it searches. `@Search.fuzzinessThreshold` lets the search tolerate small typos; values closer to 1 are stricter. SAP's [RAP100 tutorial](https://developers.sap.com/tutorials/abap-environment-rap100-enhance-data-model.md) puts these search annotations on its projection view in the same way.
+- `@Consumption.valueHelpDefinition` gives `Currency` a value help from the released view `I_Currency`, as the same tutorial does.
 
-Putting dozens of UI annotations directly in a CDS view makes it hard to read. **Metadata extensions** separate UI concerns from data modeling:
+Why not add everything to `ZI_TM_Product`? Because other consumers use it too — Lesson 10's order items associate to it, and an analytics view might read it. Putting one app's column order into the shared view would force that layout on everyone. That's plain separation of concerns.
 
-```sql
-" Step 1: The CDS view stays clean — data only
-@AccessControl.authorizationCheck: #NOT_REQUIRED
-@EndUserText.label: 'TechMart Product'
-@Metadata.allowExtensions: true   -- THIS enables metadata extensions
+## Metadata Extensions
 
-DEFINE VIEW ENTITY ZI_TM_Product
-  AS SELECT FROM ztm_product
-{
-  key product_id     AS ProductId,
-      name           AS ProductName,
-      category       AS Category,
-      price          AS Price,
-      currency       AS Currency,
-      stock_quantity AS StockQuantity
-}
-```
+Even on the `ZC_` view, dozens of `@UI` lines would bury the element list. A **metadata extension** (object type DDLX) holds annotations for a view in a separate source. In ADT: right-click `ZC_TM_Product` → **New Metadata Extension**, name it `ZC_TM_PRODUCT`.
 
 ```sql
-" Step 2: A separate metadata extension handles UI annotations
 @Metadata.layer: #CORE
-
-ANNOTATE VIEW ENTITY ZI_TM_Product WITH
+@UI.headerInfo: { typeName: 'Product',
+                  typeNamePlural: 'Products',
+                  title: { type: #STANDARD, value: 'ProductName' } }
+annotate view ZC_TM_Product with
 {
-  @UI.facet: [{ id: 'ProductInfo',
-                type: #IDENTIFICATION_REFERENCE,
-                label: 'Product Details',
-                position: 10 }]
+  @UI.facet: [ { id:       'ProductDetails',
+                 purpose:  #STANDARD,
+                 type:     #IDENTIFICATION_REFERENCE,
+                 label:    'Product Details',
+                 position: 10 } ]
 
-  @UI: { lineItem:       [{ position: 10, importance: #HIGH }],
-         identification: [{ position: 10 }],
-         selectionField: [{ position: 10 }] }
+  @UI: { lineItem:       [ { position: 10, importance: #HIGH } ],
+         identification: [ { position: 10 } ],
+         selectionField: [ { position: 10 } ] }
   ProductId;
-  
-  @UI: { lineItem:       [{ position: 20, importance: #HIGH }],
-         identification: [{ position: 20 }] }
+
+  @UI: { lineItem:       [ { position: 20, importance: #HIGH } ],
+         identification: [ { position: 20 } ] }
   ProductName;
-  
-  @UI: { lineItem:       [{ position: 30 }],
-         selectionField: [{ position: 20 }] }
+
+  @UI: { lineItem:       [ { position: 30, importance: #MEDIUM } ],
+         identification: [ { position: 30 } ],
+         selectionField: [ { position: 20 } ] }
   Category;
-  
-  @UI: { lineItem:       [{ position: 40 }],
-         identification: [{ position: 40 }] }
+
+  @UI: { lineItem:       [ { position: 40, importance: #HIGH } ],
+         identification: [ { position: 40 } ] }
   Price;
+
+  @UI: { lineItem:       [ { position: 50, importance: #LOW } ],
+         identification: [ { position: 50 } ] }
+  StockQuantity;
 }
 ```
 
-**Best practice:** Always use metadata extensions for UI annotations. Keep the CDS view entity focused on data modeling. This separation is a Clean Core principle.
+How this works, following [SAP Learning's lesson on metadata extensions](https://learning.sap.com/learning-journeys/acquire-core-abap-skills/creating-metadata-extensions_e9741689-4756-4528-a4b0-8e0ede0b14b0):
+
+- `annotate view ZC_TM_Product with { ... }` names the target view. You can only annotate elements that exist there; a metadata extension can't add elements.
+- `annotate entity` is the more general variant that works for any kind of CDS entity, with a smaller set of allowed annotations ([ABAP release news](https://github.com/SAP-samples/abap-cheat-sheets/blob/main/33_ABAP_Release_News.md)). SAP Learning recommends `annotate view` for CDS views. Use one keyword or the other — never both.
+- `@Metadata.layer` is mandatory. There are five layers, from lowest to highest priority: `#CORE`, `#LOCALIZATION`, `#INDUSTRY`, `#PARTNER`, `#CUSTOMER`. A higher layer overrides a lower one, so a partner or customer can change your layout without touching your source. Each layer can be used once per view.
+- Entity annotations (`@UI.headerInfo`) go before `annotate view`; element annotations go before each element, which ends with `;`.
+- `Currency` isn't listed: Fiori elements shows the currency next to `Price` automatically because of the currency reference.
+
+## What Each UI Annotation Does
+
+| Annotation | Effect in a Fiori elements app |
+|---|---|
+| `@UI.headerInfo` | Object name (singular/plural) and the title of the object page |
+| `@UI.facet` | Sections of the object page; `#IDENTIFICATION_REFERENCE` shows the fields annotated with `identification` |
+| `@UI.lineItem` | A column in the list report |
+| `@UI.identification` | A field on the object page |
+| `@UI.selectionField` | A filter in the filter bar |
+| `@UI.hidden` | Keeps an element out of the UI |
+| `position` | Order of columns and fields; steps of 10 leave room to insert later |
+| `importance` | `#HIGH`, `#MEDIUM`, `#LOW`: on narrow screens, lower-importance columns are dropped first |
+
+A view with annotations doesn't show an app by itself. Data preview (F8) ignores `@UI`. To see the list report, the view has to be exposed in a service definition and service binding, which you'll do in Lesson 15 — expose `ZC_TM_Product` there and open the preview to see these annotations at work.
 
 ## Common Mistakes
 
-- **Embedding UI annotations directly in interface views** — Use metadata extensions instead. Interface views (`ZI_`) should be pure data models.
-- **Forgetting `@Metadata.allowExtensions: true`** — Without this, you can't create metadata extensions for the view.
-- **Wrong position numbering** — Use increments of 10 (10, 20, 30) so you can insert fields later without renumbering.
-- **Overannotating** — Not every field needs to be on every UI facet. Show only what users need.
-- **Ignoring `importance`** — On mobile devices, only `#HIGH` importance fields show. If your key fields are `#LOW`, mobile users see an empty list.
+- **UI annotations in the `ZI_` view** — they leak one app's layout into every consumer. Put them in a metadata extension on the `ZC_` view.
+- **Forgetting `@Metadata.allowExtensions: true`** — ADT won't let you create the metadata extension.
+- **Combining keywords** — it's `annotate view` *or* `annotate entity`, never `annotate view entity`.
+- **No `importance` on key columns** — on a phone, the list may show columns you didn't expect. Give the important ones `#HIGH`.
+- **Expecting data preview to show the layout** — it shows data only; the layout appears in the Fiori preview of a service binding.
+
+## Practice
+
+**1. TechMart's warehouse team wants to filter the product list by stock. Change the metadata extension so `StockQuantity` also appears in the filter bar, after `Category`.**
+
+<details><summary>Show answer</summary>
+
+```sql
+  @UI: { lineItem:       [ { position: 50, importance: #LOW } ],
+         identification: [ { position: 50 } ],
+         selectionField: [ { position: 30 } ] }
+  StockQuantity;
+```
+
+Positions 10 and 20 are already used by `ProductId` and `Category`, so 30 puts it third.
+
+</details>
+
+**2. Move `StockQuantity` on the object page into its own section called "Inventory", using a field group.**
+
+<details><summary>Show answer</summary>
+
+Add a second facet to the `@UI.facet` array on the first element, and a `fieldGroup` annotation on `StockQuantity` instead of `identification`:
+
+```sql
+  @UI.facet: [ { id:       'ProductDetails',
+                 purpose:  #STANDARD,
+                 type:     #IDENTIFICATION_REFERENCE,
+                 label:    'Product Details',
+                 position: 10 },
+               { id:              'Inventory',
+                 purpose:         #STANDARD,
+                 type:            #FIELDGROUP_REFERENCE,
+                 targetQualifier: 'Inventory',
+                 label:           'Inventory',
+                 position:        20 } ]
+  // ... the other elements stay as they are ...
+
+  @UI: { lineItem:   [ { position: 50, importance: #LOW } ],
+         fieldGroup: [ { qualifier: 'Inventory', position: 10 } ] }
+  StockQuantity;
+```
+
+The facet's `targetQualifier` must match the field group's `qualifier`.
+
+</details>
+
+**3. A partner reselling TechMart's app wants `Category` to be low importance in the list, without editing your metadata extension. How?**
+
+<details><summary>Show answer</summary>
+
+The partner creates a second metadata extension (a separate DDLX object, for example `ZC_TM_PRODUCT_PARTNER`) for the same view in the `#PARTNER` layer, which overrides `#CORE`:
+
+```sql
+@Metadata.layer: #PARTNER
+annotate view ZC_TM_Product with
+{
+  @UI.lineItem: [ { position: 30, importance: #LOW } ]
+  Category;
+}
+```
+
+</details>
 
 ## Key Takeaways
 
-- Annotations are metadata that control how CDS data is consumed — by Fiori, OData, analytics, and search.
-- @UI annotations generate complete Fiori Elements UIs without frontend code. `lineItem` = list columns, `identification` = detail page, `selectionField` = search filters.
-- @Search annotations enable fuzzy full-text search in Fiori apps.
-- Metadata extensions separate UI concerns from data models — always use them for UI annotations.
-- Annotations are declarative — you describe WHAT you want, not HOW to build it.
+- Annotations describe how data should be used; `@UI` builds Fiori elements layouts, `@Search` drives the search field.
+- Keep `ZI_` views free of UI metadata. Put a `ZC_` view on top and its `@UI` annotations in a metadata extension.
+- Metadata extensions use `annotate view` (or `annotate entity`), a mandatory `@Metadata.layer`, and can't add elements.
 
 ## Next Lesson
 
-Fields straight from the database aren't always enough. In Lesson 9, we'll add **calculated fields, CASE expressions, CAST, and SQL functions** — transforming raw TechMart data into business-meaningful values directly in CDS.
+Fields straight from the database aren't always enough. In Lesson 9, we'll add **calculated fields, CASE expressions, CAST and SQL functions** — turning raw TechMart data into business values directly in CDS.

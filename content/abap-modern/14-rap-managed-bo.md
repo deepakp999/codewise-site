@@ -1,6 +1,6 @@
 ---
 title: "Building Your First RAP Managed Business Object"
-description: "Step-by-step guide to building a complete managed RAP business object for TechMart's Sales Order app — from CDS views to Fiori preview."
+description: "Build TechMart's managed, draft-enabled Sales Order business object step by step: behavior definition in strict mode, draft actions, global authorization handler, and behavior projection."
 order: 14
 module: "rap-fundamentals"
 module_title: "RAP Fundamentals"
@@ -12,85 +12,36 @@ next_slug: "rap-service-definition-binding"
 # Building Your First RAP Managed Business Object
 
 ## What You'll Learn
-- How to create database tables for RAP (with UUID keys)
-- Building the complete CDS view stack (interface + projection)
-- Writing a behavior definition
-- Creating a behavior implementation class
-- The managed BO end-to-end flow
+- What the behavior definition (BDEF) needs from the tables and views of Lessons 7 to 10
+- A managed, draft-enabled BDEF in strict mode 2, line by line
+- Why the draft actions must be listed, and how the projection exposes them
+- The behavior pool, with the handler that `authorization master ( global )` requires
+- The behavior projection that the Fiori app in Lesson 15 will use
 
-## Step 1 — Database Tables
+## Step 1 — Check the Data Model
 
-RAP managed BOs work best with UUID primary keys (not sequential numbers). This avoids numbering conflicts in concurrent systems:
+The BO sits on objects you already have:
 
-```abap
-@EndUserText.label : 'TechMart Sales Order'
-@AbapCatalog.enhancement.category : #NOT_EXTENSIBLE
-@AbapCatalog.tableCategory : #TRANSPARENT
-@AbapCatalog.deliveryClass : #A
-DEFINE TABLE ztm_salesorder {
-  key client       : abap.clnt NOT NULL;
-  key order_uuid   : sysuuid_x16 NOT NULL;
-      order_id     : abap.numc(10);
-      customer_id  : abap.char(10);
-      order_date   : abap.dats;
-      status       : abap.char(1);
-      amount       : abap.curr(15,2);
-      currency     : abap.cuky;
-      created_by   : syuname;
-      created_at   : timestampl;
-      last_changed_by : syuname;
-      last_changed_at : timestampl;
-      local_last_changed_at : timestampl;
-}
-```
+| Object | From | What the BDEF relies on |
+|---|---|---|
+| `ztm_salesorder`, `ztm_soitem` | Lessons 7 and 9 | UUID keys, admin columns, currency references |
+| `ZI_TM_SalesOrder` | Lesson 10 | `define root view entity`, `composition of ... _Items`, `@Semantics` on admin fields |
+| `ZI_TM_SalesOrderItem` | Lesson 10 | `association to parent ... _SalesOrder`, key `ItemUUID`, field `OrderUUID` |
+| `ZC_TM_SalesOrder`, `ZC_TM_SalesOrderItem` | Lesson 10 | Root projection with `provider contract transactional_query`, redirected associations |
 
-**Why UUID?** In managed RAP, the framework creates records before the user clicks "save" (especially with draft). Sequential numbering would create gaps and conflicts. UUIDs are globally unique — no conflicts, no locks needed for number generation.
+Three annotations in the root view do real work now:
 
-## Step 2 — Interface CDS Views
+- `@Semantics.systemDateTime.localInstanceLastChangedAt` on `LocalLastChangedAt`: the managed runtime fills it and uses it as the **ETag** for optimistic locking.
+- `@Semantics.systemDateTime.lastChangedAt` on `LastChangedAt`: used as the **total ETag**, which a draft-enabled BO needs.
+- `@Semantics.user.createdBy` and friends: filled automatically on create and change.
 
-You already created these in Module 2. Here's the final version with administrative fields that RAP needs:
+The ETag rules come from SAP's [BDL cheat sheet](https://github.com/SAP-samples/abap-cheat-sheets/blob/main/36_RAP_Behavior_Definition_Language.md): the ETag field should be `timestampl`, `timestamp` or `utclong` and read-only, `total etag` is mandatory only for draft-enabled BOs, and it should be a different field from the ETag.
 
-```sql
-@AccessControl.authorizationCheck: #NOT_REQUIRED
-@EndUserText.label: 'TechMart Sales Order'
+**Why UUID keys?** With `numbering : managed`, the runtime assigns a UUID the moment an instance is created, before anything is saved, so drafts and new items have a key straight away and no number range is needed. The readable `OrderId` is filled by a determination in Lesson 19.
 
-DEFINE ROOT VIEW ENTITY ZI_TM_SalesOrder
-  AS SELECT FROM ztm_salesorder
-  COMPOSITION [0..*] OF ZI_TM_SalesOrderItem AS _Items
-  ASSOCIATION [0..1] TO ZI_TM_Customer AS _Customer
-    ON $projection.CustomerId = _Customer.CustomerId
-{
-  key order_uuid         AS OrderUUID,
-      order_id           AS OrderId,
-      customer_id        AS CustomerId,
-      order_date         AS OrderDate,
-      status             AS Status,
-      amount             AS TotalAmount,
-      currency           AS Currency,
-      
-      @Semantics.user.createdBy: true
-      created_by         AS CreatedBy,
-      @Semantics.systemDateTime.createdAt: true
-      created_at         AS CreatedAt,
-      @Semantics.user.lastChangedBy: true
-      last_changed_by    AS LastChangedBy,
-      @Semantics.systemDateTime.lastChangedAt: true
-      last_changed_at    AS LastChangedAt,
-      @Semantics.systemDateTime.localInstanceLastChangedAt: true
-      local_last_changed_at AS LocalLastChangedAt,
-      
-      _Items,
-      _Customer
-}
-```
+## Step 2 — The Behavior Definition
 
-Notice the **`ROOT`** keyword — `DEFINE ROOT VIEW ENTITY`. This tells RAP this entity is the root of the business object.
-
-The `@Semantics` annotations on administrative fields tell the managed framework to auto-fill them. You never write code to set `CreatedBy` or `LastChangedAt` — the framework handles it.
-
-## Step 3 — Behavior Definition
-
-In ADT: Right-click `ZI_TM_SalesOrder` → **New Behavior Definition**
+In ADT: right-click `ZI_TM_SalesOrder` → **New Behavior Definition**, implementation type **Managed**. Replace the generated source with:
 
 ```
 managed implementation in class zbp_i_tm_salesorder unique;
@@ -100,13 +51,13 @@ with draft;
 define behavior for ZI_TM_SalesOrder alias SalesOrder
 persistent table ztm_salesorder
 draft table ztm_so_d
+etag master LocalLastChangedAt
 lock master total etag LastChangedAt
 authorization master ( global )
-etag master LocalLastChangedAt
 {
-  field ( readonly ) OrderUUID, CreatedBy, CreatedAt,
-                     LastChangedBy, LastChangedAt, LocalLastChangedAt;
-  field ( numbering : managed ) OrderUUID;
+  field ( numbering : managed, readonly ) OrderUUID;
+  field ( readonly ) OrderId, CreatedBy, CreatedAt,
+                     LocalLastChangedBy, LocalLastChangedAt, LastChangedAt;
 
   create;
   update;
@@ -114,32 +65,38 @@ etag master LocalLastChangedAt
 
   association _Items { create; with draft; }
 
+  draft action Edit;
+  draft action Activate optimized;
+  draft action Discard;
+  draft action Resume;
+  draft determine action Prepare;
+
   mapping for ztm_salesorder corresponding
   {
-    OrderUUID = order_uuid;
-    OrderId = order_id;
-    CustomerId = customer_id;
-    OrderDate = order_date;
-    Status = status;
-    TotalAmount = amount;
-    Currency = currency;
-    CreatedBy = created_by;
-    CreatedAt = created_at;
-    LastChangedBy = last_changed_by;
-    LastChangedAt = last_changed_at;
+    OrderUUID          = order_uuid;
+    OrderId            = order_id;
+    CustomerId         = customer_id;
+    OrderDate          = order_date;
+    Status             = status;
+    TotalAmount        = amount;
+    Currency           = currency;
+    CreatedBy          = created_by;
+    CreatedAt          = created_at;
+    LocalLastChangedBy = local_last_changed_by;
     LocalLastChangedAt = local_last_changed_at;
+    LastChangedAt      = last_changed_at;
   }
 }
 
 define behavior for ZI_TM_SalesOrderItem alias SalesOrderItem
 persistent table ztm_soitem
 draft table ztm_soi_d
+etag master LocalLastChangedAt
 lock dependent by _SalesOrder
 authorization dependent by _SalesOrder
-etag master LocalLastChangedAt
 {
-  field ( readonly ) OrderUUID, ItemUUID;
-  field ( numbering : managed ) ItemUUID;
+  field ( numbering : managed, readonly ) ItemUUID;
+  field ( readonly ) OrderUUID, LocalLastChangedAt;
 
   update;
   delete;
@@ -148,81 +105,102 @@ etag master LocalLastChangedAt
 
   mapping for ztm_soitem corresponding
   {
-    ItemUUID = item_uuid;
-    OrderUUID = order_uuid;
-    ProductId = product_id;
-    Quantity = quantity;
-    Price = price;
-    Currency = currency;
+    ItemUUID           = item_uuid;
+    OrderUUID          = order_uuid;
+    ProductId          = product_id;
+    Quantity           = quantity;
+    Price              = price;
+    Currency           = currency;
     LocalLastChangedAt = local_last_changed_at;
   }
 }
 ```
 
-Let's break down the critical lines:
+The structure follows SAP's demo BOs in the cheat-sheet repository ([`ZR_DEMO_ABAP99`, draft](https://github.com/SAP-samples/abap-cheat-sheets/blob/rap/src/zr_demo_abap99.bdef.asbdef) and [`ZR_DEMO_ABAP98`, managed UUIDs](https://github.com/SAP-samples/abap-cheat-sheets/blob/rap/src/zr_demo_abap98.bdef.asbdef)).
+
+### Line by line
 
 | Line | Meaning |
 |---|---|
-| `managed implementation in class` | Framework handles persistence |
-| `strict ( 2 )` | Enable latest RAP feature set |
-| `with draft` | Enable draft/autosave |
-| `persistent table` | Where to store data |
-| `draft table` | Where to store draft data |
-| `lock master` | This entity controls locking |
-| `etag master` | Optimistic concurrency field |
-| `field ( readonly )` | Users can't edit these fields |
-| `field ( numbering : managed )` | Framework generates UUIDs |
-| `create; update; delete;` | Enable CRUD operations |
-| `association _Items { create; }` | Allow creating children from parent |
-| `mapping for ... corresponding` | Map CDS fields to table columns |
+| `managed implementation in class ... unique` | The runtime handles buffer and save; extra logic lives in this class. `unique` is mandatory: each operation is implemented once. |
+| `strict ( 2 )` | Switches on additional syntax checks for the BDEF. Version 2 is the current recommended version. It does not unlock features; it makes the checks stricter. |
+| `with draft` | Draft-enabled: unsaved changes are kept in draft tables. |
+| `persistent table` / `draft table` | Active data and draft data. |
+| `etag master LocalLastChangedAt` | Optimistic concurrency: a change is accepted only if the client sends the current ETag. |
+| `lock master total etag LastChangedAt` | The root holds the lock for the whole tree; the total ETag decides whether a draft can be resumed. |
+| `authorization master ( global )` | Authorization checked per operation, independent of the instance. Requires a handler method (Step 4). |
+| `field ( numbering : managed, readonly )` | The runtime generates the UUID; nobody can set it. |
+| `association _Items { create; with draft; }` | Items are created through their order, and the association works with drafts. |
+| `draft action ...` / `draft determine action Prepare` | The draft lifecycle: copy to draft (Edit), save (Activate), throw away (Discard), re-lock (Resume), check (Prepare). |
+| `lock dependent by` / `authorization dependent by` | The item uses its order's lock and authorization. |
+| `mapping for ... corresponding` | CDS element names ↔ table column names. With `corresponding`, only differing names strictly need listing; listing all is clearer. |
 
-## Step 4 — Behavior Implementation Class
+### What strict mode 2 asks of this BDEF
 
-ADT can generate the class skeleton. Click the quick fix (Ctrl+1) on the behavior definition → "Create behavior implementation class."
+Strict mode rejects shortcuts that older BDEFs got away with. For this BO that means:
 
-For a basic managed BO with no custom logic yet, the class is nearly empty:
+- **Draft actions are declared explicitly.** SAP's demo notes list them as the "mandatory draft actions" of a draft-enabled BO ([cheat-sheet demo BOs](https://github.com/SAP-samples/abap-cheat-sheets/blob/rap/README.md)). Their implementation is provided by the runtime; you write no code for them unless you add `with additional implementation`.
+- **Every association in a draft BO is draft-enabled**: `with draft` on `_Items` and on `_SalesOrder` ([SAP Learning: composite BOs](https://learning.sap.com/courses/building-transactional-apps-with-the-abap-restful-application-programming-model/defining-composite-business-objects)).
+- **Child entities declare their dependencies**: `lock dependent by` and `authorization dependent by` point to the root; only the root can be authorization master.
+- **ETag and admin fields are read-only**, so no consumer can overwrite them.
+
+`draft determine action Prepare` is empty for now. In Lesson 19 the validations are listed inside it, so they also run when a draft is prepared for activation.
+
+## Step 3 — Draft Tables
+
+`ztm_so_d` and `ztm_soi_d` don't exist yet, so the BDEF shows errors. Put the cursor on each name and press **Ctrl+1** → *Create draft table*. ADT generates a table with the view's elements plus an administrative include that the draft runtime needs. Activate both tables, then the BDEF. If you later add a field to the view, regenerate (or extend) the draft table, otherwise activation fails.
+
+## Step 4 — The Behavior Pool
+
+On the first line of the BDEF, **Ctrl+1** → *Create behavior implementation class* `zbp_i_tm_salesorder`. ADT creates two parts.
+
+The global class is just a frame:
 
 ```abap
 CLASS zbp_i_tm_salesorder DEFINITION PUBLIC ABSTRACT FINAL
-  FOR BEHAVIOR OF ZI_TM_SalesOrder.
+  FOR BEHAVIOR OF zi_tm_salesorder.
 ENDCLASS.
 
 CLASS zbp_i_tm_salesorder IMPLEMENTATION.
 ENDCLASS.
 ```
 
-That's it. The managed framework handles all CRUD operations automatically. We'll add validations, determinations, and actions in Module 4.
+The **Local Types** tab holds the handler class. Because the BDEF says `authorization master ( global )`, the handler needs a method `FOR GLOBAL AUTHORIZATION`; specifying global or instance authorization "requires implementing dedicated RAP handler methods" ([BDL cheat sheet](https://github.com/SAP-samples/abap-cheat-sheets/blob/main/36_RAP_Behavior_Definition_Language.md)). Without it, ADT reports the missing implementation. For now it allows everything; Lesson 22 replaces it with a real check.
 
-## Step 5 — Projection Views and Behavior
+```abap
+CLASS lhc_SalesOrder DEFINITION INHERITING FROM cl_abap_behavior_handler.
+  PRIVATE SECTION.
+    METHODS get_global_authorizations FOR GLOBAL AUTHORIZATION
+      IMPORTING REQUEST requested_authorizations FOR SalesOrder RESULT result.
+ENDCLASS.
 
-```sql
-@AccessControl.authorizationCheck: #NOT_REQUIRED
-@EndUserText.label: 'Sales Order - App Projection'
-@Metadata.allowExtensions: true
-
-DEFINE ROOT VIEW ENTITY ZC_TM_SalesOrder
-  PROVIDER CONTRACT transactional_query
-  AS PROJECTION ON ZI_TM_SalesOrder
-{
-  key OrderUUID,
-      OrderId,
-      CustomerId,
-      OrderDate,
-      Status,
-      TotalAmount,
-      Currency,
-      CreatedBy,
-      CreatedAt,
-      LastChangedBy,
-      LastChangedAt,
-      LocalLastChangedAt,
-      
-      _Items : REDIRECTED TO COMPOSITION CHILD ZC_TM_SalesOrderItem,
-      _Customer
-}
+CLASS lhc_SalesOrder IMPLEMENTATION.
+  METHOD get_global_authorizations.
+    " Lesson 22 replaces this with AUTHORITY-CHECK. Until then: allow.
+    IF requested_authorizations-%create = if_abap_behv=>mk-on.
+      result-%create = if_abap_behv=>auth-allowed.
+    ENDIF.
+    IF requested_authorizations-%update = if_abap_behv=>mk-on.
+      result-%update = if_abap_behv=>auth-allowed.
+    ENDIF.
+    IF requested_authorizations-%delete = if_abap_behv=>mk-on.
+      result-%delete = if_abap_behv=>auth-allowed.
+    ENDIF.
+    " In a draft BO, Edit is checked like an update
+    IF requested_authorizations-%action-Edit = if_abap_behv=>mk-on.
+      result-%action-Edit = if_abap_behv=>auth-allowed.
+    ENDIF.
+  ENDMETHOD.
+ENDCLASS.
 ```
 
-Behavior projection (separate file):
+The method signature and the `auth-allowed` / `auth-unauthorized` constants are as in SAP's demo handler [`ZBP_R_DEMO_ABAP96`](https://github.com/SAP-samples/abap-cheat-sheets/blob/rap/src/zbp_r_demo_abap96.clas.locals_imp.abap), whose comments note that in draft scenarios Edit is treated like an update. The item needs no handler: it is `authorization dependent by _SalesOrder`.
+
+That is all the code a basic managed BO needs. Create, update, delete, locking, ETags, numbering, admin fields and draft are handled by the runtime.
+
+## Step 5 — The Behavior Projection
+
+Right-click `ZC_TM_SalesOrder` (Lesson 10) → **New Behavior Definition**. The type is *projection*:
 
 ```
 projection;
@@ -235,6 +213,12 @@ use etag
   use create;
   use update;
   use delete;
+
+  use action Edit;
+  use action Activate;
+  use action Discard;
+  use action Resume;
+  use action Prepare;
 
   use association _Items { create; with draft; }
 }
@@ -249,42 +233,77 @@ use etag
 }
 ```
 
-The projection behavior uses `use` instead of defining new operations — it selects which behaviors from the interface layer this app exposes.
+A projection only **re-uses** what the base BDEF defines; it can expose less, never more. Under strict mode the draft actions are exposed explicitly with `use action`, as in SAP's projection [`ZC_DEMO_ABAP99`](https://github.com/SAP-samples/abap-cheat-sheets/blob/rap/src/zc_demo_abap99.bdef.asbdef). Leave out `use action Edit` and the Fiori app has no Edit button for active orders.
 
-## The Complete Artifact List
+Activate everything. Test the BO in Lesson 15 (Fiori preview) and Lesson 16 (EML).
 
-After this lesson, you've created:
+## What You've Built
 
 ```
-✓ ztm_salesorder        (database table)
-✓ ztm_soitem            (database table)
-✓ ztm_so_d              (draft table - auto-generated)
-✓ ztm_soi_d             (draft table - auto-generated)
-✓ ZI_TM_SalesOrder      (interface CDS - root)
-✓ ZI_TM_SalesOrderItem  (interface CDS - child)
-✓ ZC_TM_SalesOrder      (projection CDS - root)
-✓ ZC_TM_SalesOrderItem  (projection CDS - child)
-✓ Behavior Definition    (on ZI_TM_SalesOrder)
-✓ Behavior Projection    (on ZC_TM_SalesOrder)
-✓ zbp_i_tm_salesorder   (behavior implementation class)
+✓ ztm_salesorder, ztm_soitem      tables (Lessons 7, 9)
+✓ ZI_TM_SalesOrder (+ item)       interface views (Lesson 10)
+✓ ZC_TM_SalesOrder (+ item)       projection views (Lesson 10)
+✓ ZI_TM_SalesOrder                behavior definition
+✓ ztm_so_d, ztm_soi_d             draft tables (generated)
+✓ zbp_i_tm_salesorder             behavior pool with global authorization
+✓ ZC_TM_SalesOrder                behavior projection
 ```
+
+## A Newer Option: CDS Table Entities
+
+Since ABAP Platform 2025 (S/4HANA 2025 and Private Edition), a **CDS table entity**, a database table defined as a native CDS object, can be the active persistence of a managed RAP BO *without draft* ([SAP blog on ABAP Platform 2025](https://community.sap.com/t5/enterprise-resource-planning-blog-posts-by-sap/abap-platform-in-sap-s-4hana-cloud-private-edition-and-sap-s-4hana-2025/ba-p/14289979)). TechMart's BO uses draft, so it stays on classic tables.
 
 ## Common Mistakes
 
-- **Forgetting the mapping block** — Without `mapping for ... corresponding`, the framework can't save CDS field values to table columns. Activation fails.
-- **Missing administrative fields** — `@Semantics.user.createdBy`, `@Semantics.systemDateTime.createdAt`, etc. are required for managed BOs with draft. Skip them and draft breaks.
-- **Using sequential keys instead of UUIDs** — Managed numbering works with UUIDs. If you want a human-readable order number, use a determination (Lesson 19) to generate it after creation.
-- **Forgetting `lock dependent by`** — Child entities must declare their lock dependency on the parent. Without it, concurrent editing can corrupt data.
-- **Not creating the draft tables** — The `draft table` in the behavior definition must exist. ADT can generate them — use the quick fix.
+- **Leaving out the draft actions under `strict ( 2 )`.** Declare Edit, Activate, Discard, Resume and Prepare in the BDEF, and `use` them in the projection.
+- **`authorization master ( global )` with an empty pool.** The `FOR GLOBAL AUTHORIZATION` method is required.
+- **An association without `with draft`** in a draft-enabled BO.
+- **Draft table out of date** after adding a field to the view.
+- **Mapping to a column that doesn't exist.** Every right-hand side must be a column of the persistent table: `TotalAmount = amount`, not `= total_amount`.
 
-## Key Takeaways
+## Practice
 
-- A managed RAP BO has: database tables, interface CDS views with compositions, behavior definition, behavior implementation class, projection views, and behavior projection.
-- The managed framework handles persistence (INSERT/UPDATE/DELETE), locking, draft, UUID numbering, and administrative fields automatically.
-- `DEFINE ROOT VIEW ENTITY` marks the BO root. Children use `COMPOSITION`/`TO PARENT`.
-- The behavior definition is the central artifact — it declares CRUD, field properties, and maps CDS fields to table columns.
-- For a basic managed BO with no custom logic, the implementation class is nearly empty. The framework does the work.
+**1.** Make `CustomerId` and `OrderDate` mandatory when an order is created and read-only afterwards. Which line do you add, and where?
+
+<details><summary>Show answer</summary>
+
+In the `SalesOrder` body of the base BDEF:
+
+```
+  field ( mandatory : create, readonly : update ) CustomerId, OrderDate;
+```
+
+Characteristics can be combined in one parenthesis, as in SAP's demo `field ( mandatory : create, readonly : update ) ID;`. The projection needs no change.
+
+</details>
+
+**2.** A colleague removes `with draft` from `association _SalesOrder` in the item behavior. What happens, and why?
+
+<details><summary>Show answer</summary>
+
+The BDEF no longer activates. In a draft-enabled BO every association must be draft-enabled, so that navigation works between draft instances (a draft item must reach its draft order, not the active one).
+
+</details>
+
+**3.** The global authorization handler sets only `%create`, `%update` and `%delete`. Extend it so that delete is **not** allowed for anyone, and say what the user sees in the Fiori app.
+
+<details><summary>Show answer</summary>
+
+```abap
+    IF requested_authorizations-%delete = if_abap_behv=>mk-on.
+      result-%delete = if_abap_behv=>auth-unauthorized.
+      APPEND VALUE #( %global = if_abap_behv=>mk-on
+                      %msg    = new_message_with_text(
+                                  severity = if_abap_behv_message=>severity-error
+                                  text     = 'Deleting orders is not allowed.' )
+                    ) TO reported-salesorder.
+    ENDIF.
+```
+
+The message pattern is the one from SAP's demo handler. Because global authorization is checked before any instance is read, a Fiori elements app typically does not offer Delete; an EML `DELETE` returns the instances in `FAILED` with the message in `REPORTED`.
+
+</details>
 
 ## Next Lesson
 
-You've built the BO but can't see it yet. In Lesson 15, we'll create the **service definition and service binding** — exposing TechMart's Sales Order as an OData V4 service and previewing it in Fiori Elements.
+The BO exists but has no UI yet. In Lesson 15 we write the **metadata extensions, service definition and service binding**, and open TechMart's Sales Order app in the Fiori elements preview.
