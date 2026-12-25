@@ -1,10 +1,10 @@
 ---
 title: "Debugging ABAP Programs"
-description: "Master the ABAP Debugger: breakpoints, watchpoints, step-through execution, variable inspection, and runtime analysis for finding and fixing bugs."
+description: "Use the ABAP debugger in SAP GUI and in ADT: breakpoints, stepping, watchpoints, changing values, short dumps in ST22, and performance traces with SAT, ST05 and ADT profiling."
 order: 28
 module: "real-world-skills"
 module_title: "Real-World Skills & Interview Prep"
-tags: ["abap", "debugging", "breakpoints", "watchpoints", "runtime analysis", "intermediate"]
+tags: ["abap", "debugging", "breakpoints", "watchpoints", "sat", "adt", "intermediate"]
 prev_slug: "bdc-lsmw"
 next_slug: "enhancements"
 ---
@@ -12,22 +12,38 @@ next_slug: "enhancements"
 # Debugging ABAP Programs
 
 ## What You'll Learn
-- Setting breakpoints (static and dynamic)
-- Stepping through code line by line
-- Inspecting and modifying variables at runtime
-- Watchpoints — break when a variable changes
-- Debugging common scenarios: short dumps, infinite loops, wrong output
+- The ways to start the debugger, and which breakpoints belong in code
+- Stepping through code in SAP GUI and in ADT (Eclipse)
+- Inspecting and changing variables and internal tables
+- Watchpoints and conditional breakpoints
+- Short dumps (ST22), wrong output and endless loops
+- Finding slow code with SAT, ST05 and ADT profiling
+
+## Two Debuggers, Same Ideas
+
+ABAP has two debugger front ends: the **ABAP Debugger in SAP GUI** (the "new debugger", standard since SAP NetWeaver 7.0) and the **ABAP debugger in ADT**, the Eclipse-based ABAP Development Tools. Both control the same session on the server, and the keys are the same. This lesson shows the SAP GUI view and notes where ADT differs; SAP's [ADT debugging tutorial on SAP Learning](https://learning.sap.com/learning-journeys/acquire-core-abap-skills/debugging-an-abap-program_d070e545-efd5-4d87-8b75-20f18d7b7d3b) walks through the Eclipse side step by step.
 
 ## Starting the Debugger
 
-### Method 1: Set a breakpoint in code
+### Breakpoints set in the editor
+
+In SE38 or SE80, put the cursor on a line and choose *Set/Delete Breakpoint* (or click the margin). In ADT, double-click the left margin or right-click it and choose *Toggle Breakpoint*; the program must be activated first. These breakpoints belong to **you**: they don't stop other users.
+
+- **Session breakpoints** (SAP GUI) apply to your current logon session.
+- **External (user) breakpoints** stop when your user runs the code from somewhere else: an RFC call, an HTTP request or a Fiori app. ADT breakpoints are user breakpoints and, as SAP Learning notes, they stay active across ADT sessions until you delete or deactivate them.
+
+### `/h` in the command field
+
+Type `/h`, press Enter, then run a transaction or press a button. The debugger opens at the next statement. This is the standard way into a standard transaction you didn't write.
+
+### Breakpoints in the source code
 
 ```abap
 REPORT z_debug_demo.
 
-DATA: lv_total TYPE i.
+DATA lv_total TYPE i.
 
-BREAK-POINT.  " Hard breakpoint — always stops here
+BREAK-POINT.   " Stops for every user who runs this. Never transport it.
 
 DO 5 TIMES.
   lv_total = lv_total + sy-index.
@@ -36,161 +52,211 @@ ENDDO.
 WRITE: / |Total: { lv_total }|.
 ```
 
-When you run this program (F8), it stops at `BREAK-POINT` and opens the debugger.
+```
+Output (illustrative; not executed)
+Total: 15
+```
 
-### Method 2: Set a breakpoint in the editor
+A plain `BREAK-POINT` is always active. The keyword documentation says such breakpoints are [for testing only and not permitted in production programs](https://eduardocopat.github.io/abap-docs/7.54/abapbreak-point) (7.54 mirror), and the extended program check reports them as errors. Two better options when a breakpoint really has to be in the code:
 
-In SE38 or Eclipse ADT, click in the margin next to a line number to set a breakpoint (or press the breakpoint button). These are **session breakpoints** — they only apply to your session and disappear when you log off.
+- `BREAK-POINT ID zemp.` belongs to a **checkpoint group** created in transaction SAAB. It does nothing until someone activates the group for themselves, so it can stay in transported code.
+- `BREAK` followed by a user name (for example `BREAK jsmith.`) is, according to the same page, a predefined macro rather than a statement. It stops only for that user, but it still has no place in transported code.
 
-### Method 3: Use /h in the command field
-
-Type `/h` in the SAP GUI command field and press Enter. The next action you take (clicking a button, pressing F8) will trigger the debugger. This is invaluable for debugging transactions — type `/h`, then execute the transaction, and you're in the debugger.
-
-## The Debugger Interface
-
-The ABAP Debugger (new debugger, available since NW 7.0) has four main areas:
+## The Debugger Screen
 
 ```
 ┌──────────────────────────────────────────────────────┐
-│ Source Code                                           │ ← Current line highlighted
-│   lv_total = lv_total + sy-index.                    │
-├──────────────────────────────────────────────────────┤
-│ Variables          │ Call Stack                        │
-│ lv_total = 6       │ Z_DEBUG_DEMO (line 7)            │
-│ sy-index = 3       │                                   │
-│ sy-subrc = 0       │                                   │
-├──────────────────────────────────────────────────────┤
-│ Breakpoints / Watchpoints / Objects                   │
+│ Source code, current line highlighted                │
+│ ▶ lv_total = lv_total + sy-index.                    │
+├──────────────────────────┬───────────────────────────┤
+│ Variables                │ Call stack                │
+│ LV_TOTAL   6             │ Z_DEBUG_DEMO, line 8      │
+│ SY-INDEX   3             │                           │
+├──────────────────────────┴───────────────────────────┤
+│ Tabs: Breakpoints / Watchpoints / Tables / Objects   │
 └──────────────────────────────────────────────────────┘
 ```
 
+In ADT the same information sits in the **Debug perspective**: the source editor, the *Variables* view, the *Debug* view with the call stack, and *Breakpoints*.
+
 ## Stepping Through Code
 
-```
-F5    Single Step     — execute one line, step INTO subroutines/methods
-F6    Execute         — execute one line, step OVER subroutines/methods
-F7    Return          — execute until current subroutine/method returns
-F8    Continue        — run until next breakpoint (or program ends)
-```
+SAP's ADT documentation describes the [stepping controls](https://help.sap.com/doc/saphelp_nw75/7.5.5/en-US/4e/c345b96e391014adc9fffe4e204223/content.htm); SAP GUI uses the same function keys:
 
-**F5 vs F6:** If the current line calls a method, F5 jumps into the method's code. F6 executes the entire method and stops at the next line. Use F5 to debug inside a method, F6 to skip over it.
+| Key | ADT name | What it does |
+|---|---|---|
+| F5 | Step Into | Run one statement; if it calls a method or function, go inside |
+| F6 | Step Over | Run one statement; a call runs completely |
+| F7 | Step Return | Run until the current procedure returns to its caller |
+| F8 | Resume | Run to the next breakpoint, or to the end |
+| Shift+F8 | Run to Line | Run to the line where the cursor is |
+| Shift+F12 | Jump to Line | Move the execution point without running the lines in between |
 
-## Inspecting Variables
+Jumping backwards doesn't undo anything: variables keep their current values.
 
-In the debugger's variable display area, you can:
+## Inspecting and Changing Variables
 
-- **Double-click** a variable name in the source code to add it to the watch list
-- **Type** a variable name in the variable input field and press Enter
-- **View internal tables** by double-clicking the table variable — shows all rows
+- **Double-click** a variable in the source to show it (SAP GUI), or hover over it (ADT).
+- **Internal tables:** double-click the table name to see all rows; you can scroll, search and filter.
+- **Structures and objects:** drill down into components and attributes.
 
-### Viewing Internal Tables
+You can also **change values** while debugging: overtype the value and press Enter (SAP GUI), or right-click and choose *Change Value* (ADT). Use it to test a branch quickly ("what if `lv_total` were 100?"). It needs a special debug authorization, every change is logged in the system log, and it never fixes anything: the next run uses the code as it is. Never change values in production.
 
-```
-Double-click lt_employees in the code
-→ Opens table viewer showing all rows and columns
-→ You can scroll, filter, and search within the table
-```
+## Watchpoints and Conditional Breakpoints
 
-### Modifying Variables at Runtime
+A **watchpoint** stops the program when a variable changes, or when a condition on it becomes true. It answers "where does `lv_status` turn from `A` to `X`?" without you knowing where to look.
 
-You can change variable values while debugging — useful for testing different scenarios:
+1. In the debugger, create a watchpoint (SAP GUI: *Watchpoints* tab; ADT: right-click the variable in the *Variables* view).
+2. Enter the variable and, optionally, a condition such as `lv_total > 10`.
+3. Press F8. The debugger stops right after the statement that changed it.
 
-1. Double-click the variable to show its value
-2. Change the value in the input field
-3. Press Enter or click the pencil icon
+ADT also offers **conditional breakpoints** (stop at this line only if `sy-index > 20`), **statement breakpoints** (stop at every `SELECT`, wherever it is) and **exception breakpoints** (stop when a given exception class is raised), all described in the SAP Learning tutorial linked above. SAP GUI has the equivalents under *Breakpoints → Breakpoint at Statement* and *at Exception*.
 
-```
-lv_total = 6  → change to 100 → press Enter
-Now lv_total = 100 and the program continues with this value
-```
+## Common Scenarios
 
-**Warning:** Only do this for debugging. Don't "fix" production issues by modifying variables in the debugger — fix the code instead.
+### A short dump
 
-## Watchpoints — Break When a Value Changes
+When a program crashes, the runtime writes a short dump. Open **ST22**, find yours by date and user, and read:
 
-Watchpoints stop execution when a specific variable changes value:
+1. **Runtime error and exception class,** for example `COMPUTE_INT_ZERODIV` (division by zero) or `CX_SY_ITAB_LINE_NOT_FOUND` (a table expression found no row).
+2. **"What happened?" and "Error analysis",** in plain language.
+3. **Source code extract** with the failing line marked, and the program name.
 
-1. In the debugger, go to the Watchpoints tab
-2. Enter the variable name (e.g., `lv_total`)
-3. Optionally set a condition (e.g., `lv_total > 10`)
-4. Press F8 (Continue) — execution stops when the condition is met
+When the dump appears on your own screen right after the crash, its *Debugger* button opens the debugger at the failing statement, with the variables as they were. For a dump you find later in ST22 that's no longer possible: set a breakpoint just before the failing line and run again.
 
-This is invaluable for finding where a value gets corrupted: "When does `lv_status` change from 'A' to 'X'?" Set a watchpoint and run — the debugger stops at the exact line where the change happens.
+### Wrong output
 
-## Debugging Common Scenarios
+1. Set a breakpoint just before the output (the `WRITE` loop or the ALV call).
+2. Look at the internal table that feeds it. Is the data already wrong?
+3. If yes, move backwards: set breakpoints after the `SELECT` and after each calculation, and find the first place where the data is wrong. A watchpoint on the bad field often gets you there in one step.
 
-### Short Dump (Runtime Error)
+### A program that never ends
 
-When a program crashes, SAP creates a short dump viewable in ST22:
+Open a second session and start SM50 (work process overview). Select the work process that runs your program and use its debugging function to attach the debugger; this also works for background jobs, with the right authorization. Then look at the loop counter and the exit condition: why is it never true?
 
-1. Open ST22
-2. Find your dump (sorted by date/time)
-3. Read the error type (e.g., `COMPUTE_INT_ZERODIV` = division by zero)
-4. Note the program name and line number
-5. Open the program, set a breakpoint before that line
-6. Run and debug to find the root cause
+## Performance: Measure, Don't Guess
 
-### Wrong Output
+| Tool | Answers |
+|---|---|
+| **SAT** (ABAP Trace / Runtime Analysis) | Where does the time go, statement by statement and call by call? SAT is [the successor of SE30](https://community.sap.com/t5/application-development-and-automation-blog-posts/next-generation-abap-runtime-analysis-sat-introduction/ba-p/12898385), introduced with SAP NetWeaver 7.0 EhP2. |
+| **ST05** (Performance Trace) | Which SQL statements ran, how often, and how long each took. Switch the SQL trace on, run the program, switch it off and display the trace. |
+| **ADT ABAP Profiling** | The ABAP trace [built into ADT](https://help.sap.com/doc/saphelp_nw75/7.5.5/en-US/4e/c16bf76e391014adc9fffe4e204223/content.htm), with views for hit lists and call trees. |
 
-The report runs but shows wrong numbers:
+In SAT, a trace starts from a **measurement variant** (what to record), and the results come as a **hit list** (the most expensive statements), a **call hierarchy** and a **processing-blocks** view, as described in SAP's SAT introduction. SE30 still appears in old documentation; on current systems use SAT.
 
-1. Set a breakpoint before the output section
-2. Inspect the internal table that feeds the output
-3. Step backward through the logic to find where the data goes wrong
-4. Check: wrong SELECT? Missing WHERE condition? Wrong calculation?
+The classic finding: most of the time is spent in one `SELECT` inside a `LOOP`. Replace it with one `SELECT` with a join or `FOR ALL ENTRIES` before the loop (Lesson 15). ST05 then shows one statement instead of thousands.
 
-### Infinite Loop
+## Tips from Daily Work
 
-The program hangs and doesn't complete:
-
-1. In SAP GUI, go to System → Cancel (or press the red X button)
-2. SAP may offer to debug — accept
-3. Check `sy-index` or the loop counter to see how many iterations happened
-4. Inspect the loop condition — why isn't it terminating?
-
-## Performance Debugging — SE30 / SAT
-
-Transaction SE30 (or SAT in newer systems) provides runtime analysis:
-
-```
-1. Enter your program name in SE30
-2. Click Execute
-3. After the program runs, view the analysis:
-   - Which statements took the most time?
-   - How many database calls were made?
-   - Which function modules were called and how often?
-```
-
-The analysis shows you exactly where time is spent. If 90% of time is in a SELECT inside a LOOP, you know to use FOR ALL ENTRIES instead.
-
-## Debugging Tips from Senior Developers
-
-1. **Start from the output and work backward.** If the report shows wrong data, start at the WRITE/ALV call and trace the data source backward through the code.
-
-2. **Use the call stack.** The call stack shows you which method called which. If you're lost in nested calls, the call stack is your map.
-
-3. **Keep a notepad open.** Write down variable values at key points. Patterns emerge that you can't see in the debugger alone.
-
-4. **Learn the keyboard shortcuts.** F5/F6/F7/F8 become muscle memory after a week. Clicking buttons is slow.
-
-5. **Debug the standard code too.** When a BAPI returns an error, F5 into the BAPI to see exactly which validation failed. SAP standard code is readable — you're allowed to look at it.
+1. **Start from the symptom and work backwards.** Wrong total on screen? Begin at the output.
+2. **Read the call stack** when you don't know how you got somewhere.
+3. **Step into standard code** when a BAPI returns an error you don't understand. F5 into it and find the check that fails. Reading SAP's code is allowed; changing it isn't (Lesson 29).
+4. **Write down values** at key points. Patterns show up on paper that you miss on screen.
 
 ## Common Mistakes
 
-- **Using BREAK-POINT in production code.** `BREAK-POINT` stops execution for every user. Use `BREAK username.` to stop only for your user, or use session breakpoints instead of hard-coded ones.
-- **Modifying variables in the debugger and thinking the bug is fixed.** Changing a variable at runtime is a diagnostic tool, not a fix. Fix the source code.
-- **Ignoring the call stack.** When you hit a breakpoint in a subroutine and don't know how you got there, check the call stack — it shows the full chain of callers.
-- **Not using SE30/SAT for performance issues.** If a program is "slow," don't guess — profile it with SE30. The bottleneck is almost always a database call in a loop.
+- **Transporting `BREAK-POINT`.** It stops every user in dialog. Use session or user breakpoints, or `BREAK-POINT ID` with a checkpoint group.
+- **"Fixing" data in the debugger.** The next run is wrong again. Fix the code.
+- **Forgetting old ADT breakpoints.** They persist; delete them when you're done.
+- **Optimising by guesswork.** Measure with SAT or ST05 first.
+
+## Practice
+
+**1.** This report should print the average Marketing salary (Bob 95,000 and Eve 92,000, so 93,500), but prints 46,000. Find the bug with a watchpoint on `lv_sum`, then fix it.
+
+```abap
+REPORT z_debug_average.
+
+DATA: lt_employees TYPE STANDARD TABLE OF zemployees WITH EMPTY KEY,
+      lv_sum       TYPE zemployees-salary,
+      lv_count     TYPE i,
+      lv_average   TYPE zemployees-salary.
+
+lt_employees = VALUE #(
+  ( employee_id = '0000000001' name = 'Alice Johnson' department = 'Engineering' salary = 120000 currency = 'USD' )
+  ( employee_id = '0000000002' name = 'Bob Smith'     department = 'Marketing'   salary = 95000 currency = 'USD' )
+  ( employee_id = '0000000003' name = 'Charlie Brown' department = 'Engineering' salary = 130000 currency = 'USD' )
+  ( employee_id = '0000000004' name = 'Diana Lopez'  department = 'Sales'       salary = 88000 currency = 'USD' )
+  ( employee_id = '0000000005' name = 'Eve Davis'    department = 'Marketing'   salary = 92000 currency = 'USD' ) ).
+
+LOOP AT lt_employees INTO DATA(ls_employee) WHERE department = 'Marketing'.
+  lv_sum   = ls_employee-salary.
+  lv_count = lv_count + 1.
+ENDLOOP.
+
+lv_average = lv_sum / lv_count.
+WRITE: / |Average Marketing salary: { lv_average }|.
+```
+
+<details><summary>Show answer</summary>
+
+Set a breakpoint on the `LOOP`, add a watchpoint on `lv_sum`, and press F8. It stops after Bob (95,000) and again after Eve, where it shows 92,000 instead of 187,000: the line overwrites the sum instead of adding to it.
+
+```abap
+  lv_sum   = lv_sum + ls_employee-salary.
+```
+
+Output after the fix (illustrative; not executed): `Average Marketing salary: 93500.00`.
+
+</details>
+
+**2.** This loop never ends. Without reading the code first, break into it, look at the variables, and explain why.
+
+```abap
+REPORT z_debug_endless.
+
+DATA lv_index TYPE i VALUE 1.
+
+WHILE lv_index <= 5.
+  WRITE: / lv_index.
+  IF lv_index = 3.
+    CONTINUE.
+  ENDIF.
+  lv_index = lv_index + 1.
+ENDWHILE.
+```
+
+<details><summary>Show answer</summary>
+
+Attach the debugger from SM50 in a second session and look at `lv_index`: it stays 3. When `lv_index` is 3, `CONTINUE` jumps back to the `WHILE` condition before the increment, so the value never changes. Increment before the check:
+
+```abap
+WHILE lv_index <= 5.
+  WRITE: / lv_index.
+  lv_index = lv_index + 1.
+ENDWHILE.
+```
+
+If 3 should be skipped, test for it before the `WRITE` and still increment first.
+
+</details>
+
+**3.** Leave a breakpoint in `z_debug_average` that you can switch on and off for yourself, even after the program is transported.
+
+<details><summary>Show answer</summary>
+
+Create a checkpoint group `ZEMP` in SAAB, then put an activatable breakpoint in the code:
+
+```abap
+LOOP AT lt_employees INTO DATA(ls_employee) WHERE department = 'Marketing'.
+  BREAK-POINT ID zemp.
+  lv_sum   = lv_sum + ls_employee-salary.
+  lv_count = lv_count + 1.
+ENDLOOP.
+```
+
+It's inactive by default. In SAAB, activate the group for your user, with *Breakpoints: Break*, and only your runs stop there.
+
+</details>
 
 ## Key Takeaways
 
-- F5 (step into), F6 (step over), F7 (return), F8 (continue) are your core debugger controls.
-- `/h` in the command field activates debugging for the next action — works on any transaction.
-- Watchpoints stop execution when a variable changes — essential for tracking data corruption.
-- ST22 shows short dumps (runtime errors) with the exact program, line, and error type.
-- SE30/SAT profiles performance — use it before guessing at optimizations.
-- Use `BREAK username.` instead of `BREAK-POINT` to avoid stopping other users.
+- Use editor breakpoints (session or user), `/h`, or `BREAK-POINT ID` with a checkpoint group. A plain `BREAK-POINT` never goes to production.
+- F5 step into, F6 step over, F7 step return, F8 resume, in SAP GUI and ADT alike.
+- Watchpoints stop where a value changes; ADT adds conditional, statement and exception breakpoints.
+- ST22 shows short dumps with the failing line. Right after a crash, the dump screen's *Debugger* button opens the debugger at that line.
+- Measure performance with SAT (not SE30), ST05 for SQL, or ADT profiling.
 
 ## Next Lesson
 
-Debugging fixes bugs in your custom code. But what about extending SAP standard code? In **Lesson 29: Enhancements — User Exits and BADIs**, we'll learn how to add custom logic to SAP without modifying its source code.
+Debugging fixes your own code. To change what SAP's standard code does without modifying it, you use enhancements. In **Lesson 29: Enhancements — User Exits, BAdIs and the Enhancement Framework**, you'll learn the options and how SAP's clean core rules rank them.

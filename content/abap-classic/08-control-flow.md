@@ -19,6 +19,8 @@ next_slug: "internal-tables"
 - LOOP AT — iterating internal tables (ABAP's foreach)
 - Comparison operators and logical operators
 
+Each code block is a separate SE38 example; paste it after a `REPORT` line (Lesson 5 shows the console-class version for the BTP trial). The control statements themselves are the same in ABAP Cloud.
+
 ## IF / ELSEIF / ELSE / ENDIF
 
 ```abap
@@ -37,7 +39,7 @@ ELSE.
 ENDIF.
 ```
 
-### Expected Output
+### Output (illustrative; not executed)
 ```
 Grade: B
 ```
@@ -61,8 +63,12 @@ ABAP     Python    Java      Meaning
 **Important:** ABAP uses `=` for both assignment AND comparison. The context determines which it is:
 
 ```abap
-lv_x = 10.                " Assignment (left side of statement)
-IF lv_x = 10.             " Comparison (inside IF condition)
+DATA lv_x TYPE i.
+
+lv_x = 10.                " Assignment: a statement of its own
+IF lv_x = 10.             " Comparison: inside a logical expression
+  WRITE / 'lv_x is 10'.
+ENDIF.
 ```
 
 ### Logical Operators
@@ -87,7 +93,7 @@ IF NOT lv_age > 30.
 ENDIF.
 ```
 
-### Expected Output
+### Output (illustrative; not executed)
 ```
 Young and well-paid
 Age is 30 or below
@@ -96,7 +102,7 @@ Age is 30 or below
 ### IS INITIAL — Checking for Default Values
 
 ```abap
-DATA: lv_name TYPE string,
+DATA: lv_name  TYPE string,
       lv_count TYPE i.
 
 IF lv_name IS INITIAL.    " Empty string
@@ -125,7 +131,7 @@ CASE lv_day.
 ENDCASE.
 ```
 
-### Expected Output
+### Output (illustrative; not executed)
 ```
 Weekday
 ```
@@ -153,7 +159,7 @@ DO 5 TIMES.
 ENDDO.
 ```
 
-### Expected Output
+### Output (illustrative; not executed)
 ```
 Iteration 1
 Iteration 2
@@ -162,7 +168,7 @@ Iteration 4
 Iteration 5
 ```
 
-`sy-index` is a system variable that contains the current loop counter (1-based, not 0-based like Python's `range()`).
+`sy-index` is a system field that holds the number of the current loop pass, starting at 1 (Python's `range()` starts at 0). `DO` and `WHILE` both set it ([SAP's program flow cheat sheet](https://github.com/SAP-samples/abap-cheat-sheets/blob/main/13_Program_Flow_Logic.md)).
 
 ### Infinite Loop with EXIT
 
@@ -180,7 +186,7 @@ ENDDO.
 WRITE: / |Final total: { lv_total }|.
 ```
 
-### Expected Output
+### Output (illustrative; not executed)
 ```
 Count: 1
 Count: 2
@@ -201,7 +207,7 @@ WHILE lv_counter <= 5.
 ENDWHILE.
 ```
 
-### Expected Output
+### Output (illustrative; not executed)
 ```
 Counter: 1
 Counter: 2
@@ -230,32 +236,35 @@ LOOP AT lt_names INTO DATA(lv_name).
 ENDLOOP.
 ```
 
-### Expected Output
+### Output (illustrative; not executed)
 ```
 Name: Alice, Row: 1
 Name: Bob, Row: 2
 Name: Charlie, Row: 3
 ```
 
-`sy-tabix` is the current row index (1-based) within a `LOOP AT`. It's the ABAP equivalent of Python's `enumerate()`.
+`sy-tabix` is the current row index (1-based) within a `LOOP AT`, a bit like the counter from Python's `enumerate()`. `LOOP AT` sets `sy-tabix`, not `sy-index`.
 
 ### LOOP with WHERE condition
 
+Here is the course's employee list, which Lessons 9–11 build on (Lesson 9 explains `TYPES` and tables properly):
+
 ```abap
-DATA: BEGIN OF ls_employee,
-        name TYPE string,
-        department TYPE string,
-        salary TYPE i,
-      END OF ls_employee.
+TYPES: BEGIN OF ty_employee,
+         name       TYPE string,
+         department TYPE string,
+         salary     TYPE i,
+       END OF ty_employee.
 
-DATA: lt_employees LIKE TABLE OF ls_employee.
+DATA: lt_employees TYPE TABLE OF ty_employee,
+      ls_employee  TYPE ty_employee.
 
-ls_employee-name = 'Alice'. ls_employee-department = 'Engineering'. ls_employee-salary = 120000.
-APPEND ls_employee TO lt_employees.
-ls_employee-name = 'Bob'. ls_employee-department = 'Marketing'. ls_employee-salary = 95000.
-APPEND ls_employee TO lt_employees.
-ls_employee-name = 'Charlie'. ls_employee-department = 'Engineering'. ls_employee-salary = 130000.
-APPEND ls_employee TO lt_employees.
+lt_employees = VALUE #(
+  ( name = `Alice`   department = `Engineering` salary = 120000 )
+  ( name = `Bob`     department = `Marketing`   salary = 95000 )
+  ( name = `Charlie` department = `Engineering` salary = 130000 )
+  ( name = `Diana`   department = `Sales`       salary = 88000 )
+  ( name = `Eve`     department = `Marketing`   salary = 92000 ) ).
 
 * Loop only over engineers
 LOOP AT lt_employees INTO ls_employee WHERE department = 'Engineering'.
@@ -263,7 +272,7 @@ LOOP AT lt_employees INTO ls_employee WHERE department = 'Engineering'.
 ENDLOOP.
 ```
 
-### Expected Output
+### Output (illustrative; not executed)
 ```
 Alice earns 120000
 Charlie earns 130000
@@ -273,19 +282,17 @@ Charlie earns 130000
 
 ## Control Statements Summary
 
-```
-ABAP              Python              Java
-──────────────     ──────────────     ──────────────
-IF ... ENDIF       if:                if { }
-ELSEIF             elif:              else if { }
-CASE ... ENDCASE   match/case:        switch { }
-DO n TIMES         for i in range(n)  for (i=0; i<n; i++)
-WHILE ... ENDWHILE while:             while { }
-LOOP AT ... ENDLOOP for x in list:    for (x : list)
-EXIT               break              break
-CONTINUE           continue           continue
-CHECK              (no equivalent)    (no equivalent)
-```
+| ABAP | Python | Java |
+|---|---|---|
+| `IF ... ENDIF` | `if:` | `if { }` |
+| `ELSEIF` | `elif:` | `else if { }` |
+| `CASE ... ENDCASE` | `match/case:` | `switch { }` |
+| `DO n TIMES` | `for i in range(n)` | `for (i=0; i<n; i++)` |
+| `WHILE ... ENDWHILE` | `while:` | `while { }` |
+| `LOOP AT ... ENDLOOP` | `for x in list:` | `for (x : list)` |
+| `EXIT` | `break` | `break` |
+| `CONTINUE` | `continue` | `continue` |
+| `CHECK cond` | `if not cond: continue` | `if (!cond) continue;` |
 
 ### CHECK — ABAP's Unique Control Statement
 
@@ -296,7 +303,7 @@ DO 10 TIMES.
 ENDDO.
 ```
 
-### Expected Output
+### Output (illustrative; not executed)
 ```
 Even: 2
 Even: 4
@@ -305,20 +312,90 @@ Even: 8
 Even: 10
 ```
 
-`CHECK` evaluates a condition — if true, execution continues. If false, it skips to the next iteration (like `CONTINUE` with a built-in IF). It's compact but can be hard to read. Many teams prefer explicit `IF/CONTINUE` instead.
+Inside a loop, `CHECK` evaluates a condition: if it's true, processing continues; if it's false, the current loop pass ends and the next one starts (like `CONTINUE` with a built-in `IF`). It's compact but easy to misread, and **outside** a loop it does something different (it can end a whole procedure or event block), so many teams prefer an explicit `IF ... CONTINUE`.
 
 ## Common Mistakes
 
-- **Forgetting ENDIF, ENDDO, ENDWHILE, ENDCASE.** Every block opener needs its closer. The ABAP editor's syntax check (Ctrl+F2) catches these immediately, but they're still the #1 syntax error for newcomers.
+- **Forgetting ENDIF, ENDDO, ENDWHILE, ENDCASE.** Every block opener needs its closer. The ABAP editor's syntax check (Ctrl+F2) catches these immediately, but they are still among the most common syntax errors for newcomers.
 - **Using `=` for comparison in ambiguous contexts.** `IF lv_x = lv_y.` is a comparison. `lv_x = lv_y.` outside an IF is an assignment. This is clear to ABAP developers but confuses Python developers who use `==` for comparison.
 - **Forgetting that DO/WHILE loops without EXIT can run forever.** Unlike Python which has no `DO` loop, ABAP's `DO.` without `TIMES` runs indefinitely. Always have an `EXIT` condition.
-- **Using `sy-index` outside a DO loop.** `sy-index` is the DO loop counter. Inside a `LOOP AT`, use `sy-tabix` instead. Using the wrong system variable is a common source of bugs.
+- **Using `sy-index` in a `LOOP AT`.** `sy-index` counts `DO` and `WHILE` passes. Inside `LOOP AT`, use `sy-tabix`. Mixing them up is a common source of bugs.
+- **Trusting a system field later.** `sy-tabix` and `sy-subrc` change with almost every statement. If you need the value later, copy it into your own variable straight away.
+
+## Practice
+
+All three build on the employee table from the `LOOP ... WHERE` example (`ty_employee`, `lt_employees`, `ls_employee` with the five employees).
+
+**1. Loop over all employees and print each one with a band: `High` from 120000, `Medium` from 92000, otherwise `Low`.**
+
+<details><summary>Show answer</summary>
+
+```abap
+DATA lv_band TYPE string.
+
+LOOP AT lt_employees INTO ls_employee.
+  IF ls_employee-salary >= 120000.
+    lv_band = `High`.
+  ELSEIF ls_employee-salary >= 92000.
+    lv_band = `Medium`.
+  ELSE.
+    lv_band = `Low`.
+  ENDIF.
+  WRITE / |{ ls_employee-name }: { lv_band }|.
+ENDLOOP.
+```
+
+Output (illustrative; not executed): Alice High, Bob Medium, Charlie High, Diana Low, Eve Medium.
+
+</details>
+
+**2. Print the department's floor with CASE: Engineering is floor 3, Marketing and Sales share floor 2, anything else prints `unknown`.**
+
+<details><summary>Show answer</summary>
+
+```abap
+LOOP AT lt_employees INTO ls_employee.
+  CASE ls_employee-department.
+    WHEN `Engineering`.
+      WRITE / |{ ls_employee-name }: floor 3|.
+    WHEN `Marketing` OR `Sales`.
+      WRITE / |{ ls_employee-name }: floor 2|.
+    WHEN OTHERS.
+      WRITE / |{ ls_employee-name }: unknown|.
+  ENDCASE.
+ENDLOOP.
+```
+
+</details>
+
+**3. Add up salaries in table order and stop as soon as the running total passes 300000. Print how many employees were counted and the total.**
+
+<details><summary>Show answer</summary>
+
+```abap
+DATA: lv_total TYPE i,
+      lv_count TYPE i.
+
+LOOP AT lt_employees INTO ls_employee.
+  lv_total = lv_total + ls_employee-salary.
+  lv_count = sy-tabix.
+  IF lv_total > 300000.
+    EXIT.
+  ENDIF.
+ENDLOOP.
+
+WRITE / |{ lv_count } employees, total { lv_total }|.
+```
+
+Output (illustrative; not executed): `3 employees, total 345000` (120000 + 95000 = 215000, then + 130000 = 345000). The value of `sy-tabix` is copied into `lv_count` inside the loop, before anything else can change it.
+
+</details>
 
 ## Key Takeaways
 
 - `IF/ELSEIF/ELSE/ENDIF` and `CASE/WHEN/ENDCASE` handle branching.
 - `DO n TIMES` for counted loops, `WHILE` for conditional loops, `LOOP AT` for iterating tables.
-- `sy-index` = current DO loop counter. `sy-tabix` = current LOOP AT row index. Both are 1-based.
+- `sy-index` = current `DO`/`WHILE` pass. `sy-tabix` = current `LOOP AT` row index. Both are 1-based.
 - `EXIT` = break, `CONTINUE` = skip to next iteration, `CHECK` = conditional continue.
 - `IS INITIAL` checks for default values — ABAP's way of checking "empty" or "unset."
 - Every block ends with `END*` — ENDIF, ENDDO, ENDWHILE, ENDCASE, ENDLOOP.

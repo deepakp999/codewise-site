@@ -41,7 +41,7 @@ The same reason you don't test in production. SAP runs mission-critical business
 - **QAS** — business users test the changes with real-like data. Bugs caught here don't affect real operations.
 - **PRD** — the live system. Only tested, approved code reaches here.
 
-**You NEVER write code directly in production.** In SAP, this isn't just a best practice — the system physically prevents it. Production systems are locked for development.
+**You never write code directly in production.** In SAP this is enforced by settings, not just good manners. Transaction SE06 sets whether repository objects (programs, classes, dictionary objects) can be changed in a system at all, and SCC4 sets what may be changed in each client. For production clients SAP recommends "No changes allowed" for client-specific objects and "No changes to repository and cross-client Customizing objects" ([SAP Learning: system and client change options](https://learning.sap.com/courses/technical-implementation-and-operation-ii-of-sap-s-4hana-and-sap-business-suite/describing-system-change-options-and-client-change-options-1)). With those settings, the editor simply refuses to let you change code there.
 
 ## The Transport System
 
@@ -70,11 +70,7 @@ A transport request has:
 - One or more tasks (sub-items, one per developer if it's a team effort)
 - Objects (the actual code, tables, configurations being transported)
 
-```abap
-* You'll see transport requests when you create or modify objects
-* SAP asks: "Assign to which transport request?"
-* You either create a new one or add to an existing one
-```
+You meet transport requests the moment you create or change an object in a development client that records changes: SAP asks which request to assign the change to, and you either create a new one or pick an existing one.
 
 ### Key Rule: Transports Only Move Forward
 
@@ -112,7 +108,7 @@ When you log in to SAP, you specify three things:
 ### Client-Dependent vs Client-Independent
 
 - **Client-dependent data** — business data (customers, orders, invoices). Different in every client.
-- **Client-independent data** — programs (ABAP code), data dictionary objects. Same across all clients in a system.
+- **Client-independent (cross-client) data** — programs (ABAP code), ABAP Dictionary objects and cross-client Customizing such as factory calendars. Same across all clients in a system.
 
 This means when you write ABAP code in Client 100 of DEV, it's automatically visible in Client 200 and 300 of DEV too — because code is client-independent. But the business data you test with is separate in each client.
 
@@ -131,7 +127,7 @@ Transport release    Merge + deploy trigger
 Basis administrator  DevOps / platform engineer
 ```
 
-The biggest difference: in Git-based workflows, deployments are automated and fast (seconds to minutes). In SAP, transports can take 10-30 minutes to import and require a **Basis administrator** (SAP's version of a DevOps engineer) to schedule and execute them.
+The biggest difference: in Git-based workflows, deployments are usually automated and triggered by developers. In SAP, imports into QAS and PRD are normally scheduled and run by a **Basis administrator** (SAP's version of a DevOps engineer), often in fixed import windows agreed with the business.
 
 ## The Basis Team
 
@@ -146,7 +142,7 @@ As an ABAP developer, you don't manage infrastructure. You write code in DEV, cr
 
 ## Your First Transport — What to Expect
 
-When you create your first ABAP program (next lesson), SAP will immediately ask you for a transport request. Here's the flow:
+When you create a program in a real development system, SAP asks you for a transport request straight away. Here's the flow:
 
 1. Open SE38 (ABAP Editor) in the DEV system
 2. Create a new program `Z_MY_FIRST_PROGRAM`
@@ -156,7 +152,7 @@ When you create your first ABAP program (next lesson), SAP will immediately ask 
 6. Test it in DEV
 7. When ready, release the transport via SE09 (Transport Organizer)
 
-Don't worry about transports too much right now — we'll handle them naturally as we write programs. Just understand that every change you make is tracked and packaged for deployment.
+Practice programs are different. In Lesson 4 you'll save them as **local objects** in package `$TMP`, which are never transported, so no request is needed. Practice systems such as an S/4HANA trial appliance are a single system anyway, so there's nothing to transport to.
 
 ## The "Z" and "Y" Naming Convention
 
@@ -164,21 +160,44 @@ SAP reserves certain naming prefixes:
 - **No prefix** — SAP standard objects (you can't modify these)
 - **Z** or **Y** prefix — custom objects (your code goes here)
 
-When you create a program, table, function module, or class, the name must start with Z or Y. This ensures your custom code never conflicts with SAP's standard code, even after upgrades.
+When you create a program, table, function module, or class, the name must start with Z or Y. This keeps your custom code from colliding with SAP's standard code, even after upgrades.
 
-```abap
-* SAP standard program — you can look but not touch
-REPORT SAPMV45A.  " Standard sales order program
-
-* Your custom program — you own this
-REPORT Z_CUSTOM_SALES_REPORT.
-```
+| Object | Owner | Can you change it? |
+|---|---|---|
+| `SAPMV45A` (the program behind sales order transactions such as VA01) | SAP | No. Read it, debug it, enhance it through supported enhancement points |
+| `Z_CUSTOM_SALES_REPORT` | You | Yes |
 
 ## Common Mistakes
 
 - **Developing in the wrong client.** If you accidentally log into Client 200 (testing) instead of Client 100 (development), your code changes are still visible (code is client-independent), but your test data configurations might be different. Always check which client you're in.
 - **Forgetting to release the transport.** You can write code all day, but if you don't release the transport request, nothing moves to QAS. Unreleased transports are the SAP equivalent of uncommitted code.
 - **Creating too many transport requests.** Each transport is a deployment unit. If you create 50 transports for one feature, the Basis team has to import 50 transports in the right order. Group related changes into one transport.
+
+## Practice
+
+**1. A tester finds a bug in QAS. A colleague suggests fixing the program directly in QAS "just this once" because it's faster. What's the correct process, and what would probably stop the shortcut anyway?**
+
+<details><summary>Show answer</summary>
+
+Fix it in DEV, record the change in a transport request, release it, and have it imported into QAS for retesting and then into PRD. The shortcut is usually blocked anyway: QAS and PRD normally have their repository set to not modifiable (SE06) and their clients locked against changes (SCC4).
+
+</details>
+
+**2. You change program `Z_SALES_CHECK` while logged on to client 100 of the DEV system. Is the change visible in client 200 of the same system? Is a test customer you created in client 100 visible there?**
+
+<details><summary>Show answer</summary>
+
+The program change is visible in client 200, because programs are cross-client (client-independent). The test customer isn't, because customer master data is client-specific.
+
+</details>
+
+**3. Which of these names can you use for a new custom program: `SALES_REPORT`, `Z_SALES_REPORT`, `YSALES_REPORT`?**
+
+<details><summary>Show answer</summary>
+
+`Z_SALES_REPORT` and `YSALES_REPORT`. Names without a Z or Y prefix are in SAP's namespace.
+
+</details>
 
 ## Key Takeaways
 

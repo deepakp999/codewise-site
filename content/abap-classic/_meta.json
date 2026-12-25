@@ -3,6 +3,7 @@
   "title": "ABAP Classic — SAP Programming from Scratch",
   "description": "Learn SAP ABAP from zero — reports, internal tables, Open SQL, ALV, BAPIs, IDocs, and real-world debugging.",
   "author": { "name": "Codewise team", "type": "Organization" },
+  "lastReviewed": "2026-12-23",
   "modules": [
     {
       "id": "sap-orientation",
@@ -12,7 +13,7 @@
         { "slug": "sap-system-landscape", "title": "SAP System Landscape — Dev, Quality, and Production", "file": "02-sap-system-landscape.md" },
         { "slug": "navigating-sap-gui", "title": "Navigating SAP GUI and Transaction Codes", "file": "03-navigating-sap-gui.md" },
         { "slug": "first-abap-program", "title": "Your First ABAP Program — Hello World in SE38", "file": "04-first-abap-program.md" },
-        { "slug": "free-sap-practice-system", "title": "Setting Up a Free SAP Practice System", "file": "05-free-sap-practice-system.md" }
+        { "slug": "free-sap-practice-system", "title": "Setting Up an SAP Practice System", "file": "05-free-sap-practice-system.md" }
       ]
     },
     {
@@ -34,7 +35,7 @@
       "lessons": [
         { "slug": "data-dictionary", "title": "The ABAP Data Dictionary (SE11)", "file": "13-data-dictionary.md" },
         { "slug": "database-tables", "title": "Database Tables and Transparent Tables", "file": "14-database-tables.md" },
-        { "slug": "open-sql-reading", "title": "Open SQL — Reading from the Database", "file": "15-open-sql-reading.md" },
+        { "slug": "open-sql-reading", "title": "ABAP SQL (Open SQL) — Reading from the Database", "file": "15-open-sql-reading.md" },
         { "slug": "modifying-data", "title": "Modifying Data — INSERT, UPDATE, DELETE, MODIFY", "file": "16-modifying-data.md" },
         { "slug": "table-types-structures-ranges", "title": "Table Types, Structures, and Ranges", "file": "17-table-types-structures-ranges.md" }
       ]

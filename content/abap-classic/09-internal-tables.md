@@ -15,8 +15,10 @@ next_slug: "working-with-internal-tables"
 - What internal tables are and why they're central to ABAP
 - Three table types: STANDARD, SORTED, HASHED
 - How to declare, fill, and read internal tables
-- The line type, work area, and header line concepts
+- The line type and work area, and why old code has "header lines"
 - How internal tables compare to Python lists and Java collections
+
+The code builds one SE38 program step by step: the declarations in "Creating Your First Internal Table" come first, and each later block continues it. Everything here also runs in a console class on the BTP trial (Lesson 5); only the old header-line syntax doesn't.
 
 ## Why Internal Tables Matter
 
@@ -41,18 +43,18 @@ DATA: lt_employees TYPE TABLE OF ty_employee,  " The table (list)
       ls_employee  TYPE ty_employee.            " Work area (one row)
 
 * Step 3: Fill the table row by row
-ls_employee-name = 'Alice'.
-ls_employee-department = 'Engineering'.
+ls_employee-name = `Alice`.
+ls_employee-department = `Engineering`.
 ls_employee-salary = 120000.
 APPEND ls_employee TO lt_employees.
 
-ls_employee-name = 'Bob'.
-ls_employee-department = 'Marketing'.
+ls_employee-name = `Bob`.
+ls_employee-department = `Marketing`.
 ls_employee-salary = 95000.
 APPEND ls_employee TO lt_employees.
 
-ls_employee-name = 'Charlie'.
-ls_employee-department = 'Engineering'.
+ls_employee-name = `Charlie`.
+ls_employee-department = `Engineering`.
 ls_employee-salary = 130000.
 APPEND ls_employee TO lt_employees.
 
@@ -62,7 +64,7 @@ LOOP AT lt_employees INTO ls_employee.
 ENDLOOP.
 ```
 
-### Expected Output
+### Output (illustrative; not executed)
 ```
 Alice - Engineering - 120000
 Bob - Marketing - 95000
@@ -82,30 +84,31 @@ But ABAP requires you to define the structure first (`TYPES`), declare the table
 
 ## Modern Syntax — VALUE Constructor
 
-Since ABAP 7.40, you can fill tables inline:
+Since ABAP release 7.40, you can fill a table in one expression. This replaces the table from Step 3 with all five employees of the course's running example:
 
 ```abap
-DATA: lt_employees TYPE TABLE OF ty_employee.
-
 lt_employees = VALUE #(
-  ( name = 'Alice'   department = 'Engineering' salary = 120000 )
-  ( name = 'Bob'     department = 'Marketing'   salary = 95000 )
-  ( name = 'Charlie' department = 'Engineering' salary = 130000 )
-).
+  ( name = `Alice`   department = `Engineering` salary = 120000 )
+  ( name = `Bob`     department = `Marketing`   salary = 95000 )
+  ( name = `Charlie` department = `Engineering` salary = 130000 )
+  ( name = `Diana`   department = `Sales`       salary = 88000 )
+  ( name = `Eve`     department = `Marketing`   salary = 92000 ) ).
 
 LOOP AT lt_employees INTO DATA(ls_emp).
   WRITE: / |{ ls_emp-name } earns { ls_emp-salary }|.
 ENDLOOP.
 ```
 
-### Expected Output
+### Output (illustrative; not executed)
 ```
 Alice earns 120000
 Bob earns 95000
 Charlie earns 130000
+Diana earns 88000
+Eve earns 92000
 ```
 
-Much cleaner. Use this syntax whenever possible.
+Much cleaner. `VALUE #( )` takes its type from the target (`#`), and each inner `( ... )` is one row. The examples below use this five-row table.
 
 ## Three Table Types
 
@@ -131,7 +134,7 @@ DATA: lt_sorted TYPE SORTED TABLE OF ty_employee WITH UNIQUE KEY name.
 
 - Rows automatically sorted by the specified key
 - Access by key: fast (binary search)
-- Cannot APPEND — must use INSERT (maintains sort order)
+- Fill it with `INSERT ... INTO TABLE`, which puts each row in its sorted place. `APPEND` only works if the new row happens to belong at the end; otherwise it's a runtime error. That's why [SAP recommends INSERT for sorted tables](https://github.com/SAP-samples/abap-cheat-sheets/blob/main/01_Internal_Tables.md)
 - **Think of it as:** a list that's always sorted — like Python's `bisect.insort`
 - **Use when:** you need fast lookups by a known key
 
@@ -143,7 +146,7 @@ DATA: lt_hashed TYPE HASHED TABLE OF ty_employee WITH UNIQUE KEY name.
 
 - Rows stored in a hash map by key
 - Access by key: fastest (O(1) — constant time)
-- No index access — can't use `sy-tabix`
+- No index access: no `INDEX n` reads, and `APPEND` isn't allowed
 - **Think of it as:** Python's `dict` or Java's `HashMap`
 - **Use when:** you need very fast lookups by key on large datasets
 
@@ -159,7 +162,7 @@ LOOP (full scan)       O(n)        O(n)       O(n)
 DELETE by key          O(n)        O(log n)   O(1)
 ```
 
-**For most programs, STANDARD TABLE is fine.** Only switch to SORTED or HASHED when you have large tables (10,000+ rows) and do frequent key lookups.
+The O-notation is the usual textbook view, simplified. The practical rule from [SAP's internal tables cheat sheet](https://github.com/SAP-samples/abap-cheat-sheets/blob/main/01_Internal_Tables.md): a key read on a standard table is a linear search, so **standard tables with more than about 100 rows aren't a good fit if you mostly read them by key**. Use SORTED or HASHED there (or a secondary key, which later lessons touch on).
 
 ## Reading a Single Row
 
@@ -176,12 +179,12 @@ ELSE.
 ENDIF.
 ```
 
-### Expected Output
+### Output (illustrative; not executed)
 ```
 Found: Bob earns 95000
 ```
 
-`sy-subrc = 0` means found. `sy-subrc = 4` means not found. Always check `sy-subrc` after READ TABLE.
+`sy-subrc = 0` means found; a non-zero value (usually `4`) means not found. Always check `sy-subrc` after READ TABLE.
 
 ### READ TABLE — by index
 
@@ -194,7 +197,7 @@ IF sy-subrc = 0.
 ENDIF.
 ```
 
-### Expected Output
+### Output (illustrative; not executed)
 ```
 Row 2: Bob
 ```
@@ -229,9 +232,9 @@ DATA(lv_count) = lines( lt_employees ).
 WRITE: / |Table has { lv_count } rows|.
 ```
 
-### Expected Output
+### Output (illustrative; not executed)
 ```
-Table has 3 rows
+Table has 5 rows
 ```
 
 ## The Work Area Pattern
@@ -239,33 +242,107 @@ Table has 3 rows
 The traditional ABAP pattern uses a work area as a buffer between the program and the table:
 
 ```abap
-* Fill via work area
+* Fill via work area: a sixth employee
 CLEAR ls_employee.                        " Reset the work area
-ls_employee-name = 'Diana'.
-ls_employee-department = 'Sales'.
-ls_employee-salary = 88000.
-APPEND ls_employee TO lt_employees.        " Copy work area into table
+ls_employee-name = `Frank`.
+ls_employee-department = `Sales`.
+ls_employee-salary = 85000.
+APPEND ls_employee TO lt_employees.        " Copy the work area into the table
 
-* Read via work area
-LOOP AT lt_employees INTO ls_employee.     " Copy each row into work area
-  ls_employee-salary = ls_employee-salary * 1.1.  " Modify work area
-  MODIFY lt_employees FROM ls_employee.    " Write back to table
+* Change via work area: 10 % raise for everyone
+LOOP AT lt_employees INTO ls_employee.     " Copy each row into the work area
+  ls_employee-salary = ls_employee-salary * 11 / 10.  " Change the copy
+  MODIFY lt_employees FROM ls_employee.    " Write the copy back to the current row
 ENDLOOP.
 ```
 
-`CLEAR` resets all fields to their initial values — essential before reusing a work area. Without it, fields from the previous row leak into the next one.
+`CLEAR` resets all fields to their initial values, which matters before you reuse a work area: without it, fields from the previous row leak into the next one. Two more details: `* 11 / 10` is used because ABAP numeric literals can't have decimals (`* 1.1` would end the statement at the period), and inside `LOOP AT`, `MODIFY lt_employees FROM ls_employee` without an index changes the current row. Lesson 11 shows field symbols, which change rows without the copy.
+
+## Header Lines in Old Code
+
+In older programs you'll see declarations like these:
+
+```abap
+* Obsolete style: you will read this, don't write it
+DATA lt_old TYPE ty_employee OCCURS 0 WITH HEADER LINE.
+```
+
+A **header line** is a work area with the same name as the table, so `lt_old` sometimes means the table and sometimes the row, and `lt_old[]` is needed to say "the table". SAP's release notes describe it as a mixture of two data objects under one name, which is why tables without header lines were introduced ([SAP release notes](https://github.com/SAP-samples/abap-cheat-sheets/blob/main/33_ABAP_Release_News.md)). One place you can't avoid it: the selection tables of `SELECT-OPTIONS` (Lesson 18) still have a header line. In new code, always declare a separate work area as in this lesson.
 
 ## Common Mistakes
 
 - **Forgetting CLEAR before reusing a work area.** If you APPEND a row, then change only the name field and APPEND again, the department and salary from the first row carry over. Always CLEAR the work area before building a new row.
 - **Using READ TABLE without checking sy-subrc.** If the row isn't found, the work area retains its previous values — you'll process stale data without realizing it. Always check `sy-subrc = 0`.
-- **Using STANDARD TABLE for frequent key lookups on large data.** READ TABLE on a STANDARD TABLE scans linearly — fine for 100 rows, terrible for 100,000. Use SORTED or HASHED for large lookup tables.
+- **Using STANDARD TABLE for frequent key lookups on large data.** READ TABLE by key on a STANDARD TABLE scans linearly: fine for a few dozen rows, slow for 100,000. Use SORTED or HASHED for large lookup tables.
+- **APPENDing to a SORTED table.** Use `INSERT ... INTO TABLE`.
 - **Confusing table types after the fact.** You choose the table type at declaration. You can't change a STANDARD TABLE to a HASHED TABLE later. Choose based on your access pattern.
+
+## Practice
+
+Continue the program after the five-row `VALUE #( )` fill.
+
+**1. Read Diana's row with READ TABLE and print her department. Then try to read `Zoe` and print `Zoe not found` when she isn't there.**
+
+<details><summary>Show answer</summary>
+
+```abap
+READ TABLE lt_employees INTO ls_employee WITH KEY name = `Diana`.
+IF sy-subrc = 0.
+  WRITE / |Diana works in { ls_employee-department }|.
+ENDIF.
+
+READ TABLE lt_employees INTO ls_employee WITH KEY name = `Zoe`.
+IF sy-subrc <> 0.
+  WRITE / 'Zoe not found'.
+ENDIF.
+```
+
+After the failed read, `ls_employee` still holds Diana's row, which is why you test `sy-subrc` instead of looking at the work area.
+
+</details>
+
+**2. Declare a HASHED table of the same line type with a unique key on `name`, fill it from `lt_employees`, and print Eve's salary with a table expression.**
+
+<details><summary>Show answer</summary>
+
+```abap
+DATA lt_by_name TYPE HASHED TABLE OF ty_employee WITH UNIQUE KEY name.
+
+lt_by_name = lt_employees.
+
+TRY.
+    WRITE / |Eve earns { lt_by_name[ name = `Eve` ]-salary }|.
+  CATCH cx_sy_itab_line_not_found.
+    WRITE / 'Eve not found'.
+ENDTRY.
+```
+
+Assigning a standard table to a hashed one copies the rows and builds the hash key. It works here because the names are unique; a duplicate name would cause a runtime error.
+
+</details>
+
+**3. Count the Marketing employees without writing an `IF` inside the loop.**
+
+<details><summary>Show answer</summary>
+
+```abap
+DATA lv_marketing TYPE i.
+
+LOOP AT lt_employees INTO ls_employee WHERE department = `Marketing`.
+  lv_marketing = lv_marketing + 1.
+ENDLOOP.
+
+WRITE / |Marketing employees: { lv_marketing }|.
+```
+
+Bob and Eve, so the result is 2. `WHERE` on `LOOP AT` does the filtering.
+
+</details>
 
 ## Key Takeaways
 
 - Internal tables are ABAP's core data structure — like Python lists but with structured rows and typed keys.
-- Three types: STANDARD (general purpose), SORTED (fast binary search), HASHED (fastest key lookup).
+- Three types: STANDARD (general purpose), SORTED (fast binary search; fill with INSERT), HASHED (fastest key lookup; no index).
 - Fill with APPEND or VALUE constructor. Read with READ TABLE, table expressions, or LOOP AT.
 - Always check `sy-subrc` after READ TABLE — 0 = found, 4 = not found.
 - Always CLEAR the work area before building a new row.
