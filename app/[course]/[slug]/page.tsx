@@ -6,6 +6,8 @@ import {
   getLessonMarkdown,
   getLessonNav,
   getCourseMeta,
+  getLessonReviewDate,
+  formatReviewDate,
 } from "@/lib/courses";
 import { parseLesson } from "@/lib/markdown";
 import { lessonJsonLd, breadcrumbJsonLd } from "@/lib/seo";
@@ -81,6 +83,9 @@ export default async function LessonPage({ params }: LessonPageProps) {
   // Get course title
   const courseMeta = getCourseMeta(course);
 
+  const reviewed = getLessonReviewDate(courseMeta, frontmatter);
+  const author = courseMeta.author;
+
   // JSON-LD structured data
   const jsonLd = lessonJsonLd({
     title: frontmatter.title,
@@ -89,6 +94,8 @@ export default async function LessonPage({ params }: LessonPageProps) {
     slug,
     courseTitle: courseMeta.title,
     date: frontmatter.date as string | undefined,
+    reviewed: reviewed ?? undefined,
+    author,
   });
   const breadcrumbs = breadcrumbJsonLd([
     { name: "CodewiseX", url: "/" },
@@ -121,6 +128,27 @@ export default async function LessonPage({ params }: LessonPageProps) {
           <p className="lesson-header__description">
             {frontmatter.description}
           </p>
+          {(author || reviewed) && (
+            <p className="lesson-header__meta">
+              {author && (
+                <span className="lesson-header__author">
+                  By {author.name}
+                  {author.role ? `, ${author.role}` : ""}
+                </span>
+              )}
+              {author && reviewed && (
+                <span className="lesson-header__sep" aria-hidden="true">
+                  ·
+                </span>
+              )}
+              {reviewed && (
+                <span className="lesson-header__reviewed">
+                  Last reviewed{" "}
+                  <time dateTime={reviewed}>{formatReviewDate(reviewed)}</time>
+                </span>
+              )}
+            </p>
+          )}
         </header>
 
         {/* Rendered markdown */}

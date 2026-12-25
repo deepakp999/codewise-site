@@ -2,6 +2,7 @@
   "id": "sql",
   "title": "SQL Fundamentals",
   "description": "Write real SQL from your first SELECT to grouped business reports — every example runs on a free sample database.",
+  "author": { "name": "Codewise team", "type": "Organization" },
   "modules": [
     {
       "id": "getting-started",

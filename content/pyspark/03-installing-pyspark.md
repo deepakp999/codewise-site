@@ -2,8 +2,11 @@
 title: "How to Set Up PySpark (Colab or Local Install)"
 description: "Get PySpark running in 2 minutes with Google Colab, or install locally on Mac, Windows, or Linux with Java setup and troubleshooting."
 order: 3
-category: "getting-started"
+module: "getting-started"
+module_title: "Getting Started"
 tags: ["pyspark", "installation", "setup", "beginner", "java", "colab"]
+prev_slug: "spark-vs-pandas"
+next_slug: "first-sparksession"
 ---
 
 # Setting Up PySpark

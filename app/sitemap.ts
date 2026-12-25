@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { getAllCourses, getCourseMeta } from "@/lib/courses";
+import { getAllCourses, getCourseMeta, parseReviewDate } from "@/lib/courses";
 
 export const dynamic = "force-static";
 
@@ -53,13 +53,14 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.9,
     });
 
-    // Lesson pages
+    // Lesson pages: lastModified is the course's review date when it has one
     const meta = getCourseMeta(course.id);
+    const reviewed = parseReviewDate(meta.lastReviewed);
     for (const mod of meta.modules) {
       for (const lesson of mod.lessons) {
         entries.push({
           url: `${SITE_URL}/${course.id}/${lesson.slug}`,
-          lastModified: new Date(),
+          lastModified: reviewed ? new Date(`${reviewed}T00:00:00Z`) : new Date(),
           changeFrequency: "monthly",
           priority: 0.8,
         });

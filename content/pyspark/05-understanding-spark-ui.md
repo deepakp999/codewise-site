@@ -6,7 +6,7 @@ module: "getting-started"
 module_title: "Getting Started"
 tags: ["pyspark", "spark-ui", "debugging", "monitoring"]
 prev_slug: "first-sparksession"
-next_slug: null
+next_slug: "creating-dataframes"
 ---
 
 # Understanding the Spark UI

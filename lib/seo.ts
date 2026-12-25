@@ -94,16 +94,25 @@ export function lessonJsonLd(lesson: {
   slug: string;
   courseTitle: string;
   date?: string;
+  reviewed?: string;
+  author?: { name: string; role?: string; type?: "Person" | "Organization" };
 }) {
+  const published = lesson.date ?? lesson.reviewed;
+  const modified = lesson.reviewed ?? lesson.date;
   return {
     "@context": "https://schema.org",
     "@type": "Article",
     headline: lesson.title,
     description: lesson.description,
     url: `${SITE_URL}/${lesson.courseId}/${lesson.slug}`,
-    ...(lesson.date && {
-      datePublished: lesson.date,
-      dateModified: lesson.date,
+    ...(published && { datePublished: published }),
+    ...(modified && { dateModified: modified }),
+    ...(lesson.author && {
+      author: {
+        "@type": lesson.author.type ?? "Person",
+        name: lesson.author.name,
+        ...(lesson.author.role && { jobTitle: lesson.author.role }),
+      },
     }),
     isPartOf: {
       "@type": "Course",
