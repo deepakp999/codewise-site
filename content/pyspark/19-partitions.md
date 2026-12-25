@@ -1,10 +1,10 @@
 ---
 title: "Partitions — How Spark Splits Your Data"
-description: "Learn what PySpark partitions are, why they matter for performance, how to check and control partition count, and the default partition behavior."
+description: "Learn what PySpark partitions are, where the partition count comes from for in-memory data, files and shuffles, and how Adaptive Query Execution (AQE) adjusts it for you."
 order: 19
 module: "spark-internals"
 module_title: "Spark Internals"
-tags: ["pyspark", "partitions", "parallelism", "getNumPartitions", "intermediate"]
+tags: ["pyspark", "partitions", "parallelism", "aqe", "getNumPartitions", "intermediate"]
 prev_slug: "lazy-evaluation-and-dag"
 next_slug: "shuffles"
 ---
@@ -12,49 +12,48 @@ next_slug: "shuffles"
 # Partitions — How Spark Splits Your Data
 
 ## What You'll Learn
-- What partitions are and why they exist
-- How Spark decides the number of partitions
-- How to check and change partition count
-- The relationship between partitions, tasks, and parallelism
-- Signs of too many or too few partitions
+- What partitions are and how they map to tasks and cores
+- Where the partition count comes from: in-memory data, files, and shuffles
+- What Adaptive Query Execution (AQE) does to shuffle partitions, with real numbers
+- What a healthy partition size looks like
+- Signs of too few or too many partitions
 
 ## The Deck of Cards Analogy
 
-In Lesson 1, we introduced the vocabulary word "partition" — a chunk of your data. Now let's understand it properly.
+In Lesson 1 we met the word "partition": a chunk of your data. Imagine a deck of 52 cards and 4 friends. Deal 13 cards to each and they all sort at once. That's 4 partitions processed in parallel.
 
-Imagine you have a deck of 52 cards and 4 friends to help sort them. You deal 13 cards to each friend — that's 4 partitions of 13 cards each. Each friend sorts their pile simultaneously. More friends = more parallelism = faster sorting (up to a point).
-
-Spark works the same way. It splits your DataFrame into partitions and processes each partition on a separate CPU core in parallel.
+Spark works the same way. A DataFrame is split into partitions, and each partition is processed by one **task** on one CPU core.
 
 ```python
 from pyspark.sql import SparkSession
 from pyspark.sql.functions import col, spark_partition_id
+import glob
 
 spark = SparkSession.builder.appName("Partitions").getOrCreate()
 spark.sparkContext.setLogLevel("ERROR")
 
-# Create a DataFrame with 1000 rows
 data = [(i, f"user_{i}", i * 10) for i in range(1000)]
 df = spark.createDataFrame(data, ["id", "name", "score"])
 
-# Check how many partitions Spark created
-print(f"Number of partitions: {df.rdd.getNumPartitions()}")
+print("Cores Spark can use:", spark.sparkContext.defaultParallelism)
+print("Partitions:", df.rdd.getNumPartitions())
 ```
 
 ### Expected Output
 ```
-Number of partitions: 8
+Cores Spark can use: 4
+Partitions: 4
 ```
 
-The exact number depends on your machine's CPU cores. Spark typically creates one partition per available core.
+This output comes from a 4-core machine. For data created in Python, Spark uses `spark.sparkContext.defaultParallelism`, which in local mode (`local[*]`) is the number of cores. On an 8-core laptop you'll see 8. (`df.rdd` and `sparkContext` need classic Spark. On Spark Connect or Databricks serverless they aren't available, so use the Spark UI or query profile there instead.)
 
-## Seeing Which Rows Are in Which Partition
+## Which Rows Are in Which Partition?
+
+`spark_partition_id()` tags each row with its partition number:
 
 ```python
-# spark_partition_id() tells you which partition each row belongs to
 df.withColumn("partition", spark_partition_id()) \
-    .groupBy("partition") \
-    .count() \
+    .groupBy("partition").count() \
     .orderBy("partition") \
     .show()
 ```
@@ -64,149 +63,240 @@ df.withColumn("partition", spark_partition_id()) \
 +---------+-----+
 |partition|count|
 +---------+-----+
-|        0|  125|
-|        1|  125|
-|        2|  125|
-|        3|  125|
-|        4|  125|
-|        5|  125|
-|        6|  125|
-|        7|  125|
+|        0|  250|
+|        1|  250|
+|        2|  250|
+|        3|  250|
 +---------+-----+
 ```
 
-1000 rows split evenly across 8 partitions = 125 rows each. This is ideal — every core gets the same amount of work.
+1,000 rows over 4 partitions, 250 each. Even partitions are ideal: every core gets the same work.
 
-## How Spark Decides Partition Count
+## Partitions → Tasks → Cores
 
-The default depends on how the data was created:
+```
+DataFrame with 4 partitions
+  → each stage runs 4 tasks (one per partition)
+    → tasks run on free cores in parallel
+```
 
-**From `createDataFrame` or `parallelize`:** Spark uses the number of available CPU cores (typically `spark.default.parallelism`).
+With 4 cores and 8 partitions, Spark runs 4 tasks, then the next 4. With 4 cores and 200 partitions, it runs 50 waves of 4, and if each task holds a few kilobytes, scheduling overhead dominates.
 
-**From reading files:** Spark creates roughly one partition per file block. For a 1 GB CSV with 128 MB HDFS block size, that's about 8 partitions. For a directory of 100 Parquet files, that's 100 partitions.
+## Where the Partition Count Comes From
 
-**After a shuffle operation (groupBy, join, orderBy):** Spark uses `spark.sql.shuffle.partitions`, which defaults to **200**. This is often too many for small datasets and too few for very large ones.
+### 1. Data created in Python
+
+As above: `defaultParallelism`, normally the total number of cores.
+
+### 2. Files
+
+Spark doesn't create one partition per file. It **packs** files into partitions of up to `spark.sql.files.maxPartitionBytes` (128 MB by default), counting each file as at least `spark.sql.files.openCostInBytes` (4 MB), and it also spreads small inputs across the available cores ([performance tuning guide](https://spark.apache.org/docs/latest/sql-performance-tuning.html)). Let's write 20 small Parquet files and read them back:
 
 ```python
-# Check the default shuffle partition count
-print(spark.conf.get("spark.sql.shuffle.partitions"))  # 200
+df.repartition(20).write.mode("overwrite").parquet("data/users_small_files")
+print("Files written:", len(glob.glob("data/users_small_files/part-*.parquet")))
+
+users = spark.read.parquet("data/users_small_files")
+print("Partitions when read back:", users.rdd.getNumPartitions())
 ```
 
-## The Partitions → Tasks → Cores Relationship
-
+### Expected Output
 ```
-DataFrame has 8 partitions
-    → Spark creates 8 tasks (one per partition)
-        → 8 tasks run on available CPU cores in parallel
+Files written: 20
+Partitions when read back: 4
 ```
 
-If you have 4 cores and 8 partitions, Spark runs 4 tasks at a time, then the other 4. If you have 4 cores and 200 partitions, Spark runs tasks in 50 waves of 4 — lots of overhead from task scheduling.
+Twenty files, four partitions. A large file is split the other way: a 1 GB Parquet file becomes about eight 128 MB partitions (if its internal row groups allow the split).
 
-**The sweet spot:** 2-4 partitions per core, with each partition containing 100 MB – 1 GB of data.
+### 3. Shuffles, and what AQE does
+
+After a shuffle (`groupBy`, `join`, `orderBy`, `distinct`), Spark *plans* `spark.sql.shuffle.partitions` partitions, which defaults to **200**. With **Adaptive Query Execution** on (the default since Spark 3.2), Spark then looks at how much data the shuffle actually produced and merges small partitions before the next stage runs. The guide's own words: you "do not need to set a proper shuffle partition number to fit your dataset".
+
+```python
+print("shuffle.partitions:", spark.conf.get("spark.sql.shuffle.partitions"))
+print("AQE enabled:", spark.conf.get("spark.sql.adaptive.enabled"))
+
+grouped = df.groupBy("name").count()
+print("Partitions after groupBy:", grouped.rdd.getNumPartitions())
+```
+
+### Expected Output
+```
+shuffle.partitions: 200
+AQE enabled: true
+Partitions after groupBy: 1
+```
+
+200 planned, 1 used: 1,000 tiny rows fit easily in one partition. Older tutorials (and earlier versions of this course) said a `groupBy` gives you 200 partitions and so 200 tiny output files. Here is that claim tested both ways, by writing the result:
+
+```python
+grouped.write.mode("overwrite").parquet("data/counts_aqe")
+print("Files with AQE on: ", len(glob.glob("data/counts_aqe/part-*.parquet")))
+
+spark.conf.set("spark.sql.adaptive.enabled", "false")
+df.groupBy("name").count().write.mode("overwrite").parquet("data/counts_no_aqe")
+print("Files with AQE off:", len(glob.glob("data/counts_no_aqe/part-*.parquet")))
+spark.conf.set("spark.sql.adaptive.enabled", "true")
+```
+
+### Expected Output
+```
+Files with AQE on:  1
+Files with AQE off: 199
+```
+
+With AQE off you get one file per non-empty shuffle partition (one of the 200 happened to be empty). With AQE on, one file. That's why you'll see `AQEShuffleRead coalesced` in final plans (Lesson 18).
+
+Two details are worth knowing:
+
+- **AQE merges; it doesn't split** shuffle partitions in general. The exceptions are skewed partitions in a sort-merge join (Lesson 26) and in a `REBALANCE` (Lesson 22). So on very large data, 200 can be *too few*. If one shuffle produces 2 TB, 200 partitions means about 10 GB each. Raise `spark.sql.shuffle.partitions` (or `spark.sql.adaptive.coalescePartitions.initialPartitionNum`) so AQE has enough to merge down from.
+- **How far it merges** is controlled by `spark.sql.adaptive.advisoryPartitionSizeInBytes` (64 MB by default). With the default `parallelismFirst=true`, Spark puts keeping all cores busy ahead of that target size, so on a cluster you may see more partitions than "total size ÷ 64 MB".
+
+The self-join that older lessons used to "show 200 partitions" behaves the same way:
+
+```python
+joined = df.join(df, on="id")
+print("Partitions after self-join:", joined.rdd.getNumPartitions())
+```
+
+### Expected Output
+```
+Partitions after self-join: 1
+```
+
+One partition, not 200. At run time AQE also replaced the planned sort-merge join with a broadcast join, because one side turned out to be tiny; `joined.explain()` after this call shows `BroadcastHashJoin` in the final plan and `SortMergeJoin` in the initial one.
+
+## How Big Should a Partition Be?
+
+A practical target is roughly **64–200 MB of data per partition** for the stages that do real work. AQE's own default target is 64 MB. Much smaller and task overhead dominates; much larger (around 1 GB) and tasks are slow, spill to disk, or run out of memory.
+
+You can't measure bytes per partition from Python cheaply. The **Stages tab** of the Spark UI shows input and shuffle-read size per task, which is where to check.
 
 ## Too Few Partitions
 
 ```python
-# Simulate too few partitions
-df_one_partition = df.coalesce(1)
-print(f"Partitions: {df_one_partition.rdd.getNumPartitions()}")  # 1
+one = df.coalesce(1)
+print("Partitions:", one.rdd.getNumPartitions())
 ```
 
-With 1 partition, only 1 core does any work. The other cores sit idle. On a cluster with 100 cores, you're using 1% of your capacity.
+### Expected Output
+```
+Partitions: 1
+```
 
-**Signs of too few partitions:**
-- Spark UI shows most executors are idle
-- One task takes much longer than others
-- You're not utilizing available cluster resources
+One partition means one task: one core works while the rest sit idle.
+
+**Signs:** in the Spark UI, a stage has fewer tasks than you have cores, or a few tasks run for minutes while executors are idle.
 
 ## Too Many Partitions
 
 ```python
-# Simulate too many partitions
-df_many = df.repartition(1000)
-print(f"Partitions: {df_many.rdd.getNumPartitions()}")  # 1000
+many = df.repartition(1000)
+print("Partitions:", many.rdd.getNumPartitions())
 ```
 
-With 1000 partitions for 1000 rows, each partition has just 1 row. The overhead of managing 1000 tasks far exceeds the work in each task.
+### Expected Output
+```
+Partitions: 1000
+```
 
-**Signs of too many partitions:**
-- Tasks complete in milliseconds (less than 100ms)
-- The Spark UI shows a lot of task scheduling overhead
-- The overall job takes longer than expected despite low per-task time
+1,000 partitions for 1,000 rows is one row per task. Managing the tasks costs far more than the work in them.
 
-## Checking Partition Sizes
+**Signs:** hundreds of tasks per stage that each finish in a few milliseconds, or thousands of tiny output files.
+
+## Uneven Partitions
+
+Equal counts are what you want. If `spark_partition_id()` shows one partition with 900 rows and the rest with 10, you have **data skew** (Lesson 26).
+
+## Changing the Count
 
 ```python
-# See how much data is in each partition
-partition_sizes = df.withColumn("partition", spark_partition_id()) \
-    .groupBy("partition") \
-    .count() \
-    .orderBy("count")
-
-partition_sizes.show()
+print("repartition(8):", df.repartition(8).rdd.getNumPartitions())   # full shuffle, any number
+print("coalesce(2):  ", df.coalesce(2).rdd.getNumPartitions())       # merges, no shuffle, only fewer
 ```
 
-If the counts are wildly uneven (e.g., partition 0 has 900 rows and partition 1 has 100 rows), you have **data skew** — we'll cover this in Lesson 26.
-
-## Changing Partition Count
-
-Two methods, with an important difference:
-
-```python
-# repartition(n) — full shuffle, creates exactly n partitions
-# Use when: you need MORE partitions, or even distribution
-df_8 = df.repartition(8)
-
-# coalesce(n) — no shuffle, can only REDUCE partitions
-# Use when: you need FEWER partitions
-df_4 = df.coalesce(4)
+### Expected Output
+```
+repartition(8): 8
+coalesce(2):   2
 ```
 
-We'll explain the difference in detail in Lesson 22 (Repartition vs Coalesce). For now, the rule is: use `coalesce` to reduce, `repartition` to increase.
-
-## Partition Count After Operations
-
-Different operations change the partition count:
-
-```python
-print(f"Original: {df.rdd.getNumPartitions()}")              # 8
-
-# filter doesn't change partition count
-filtered = df.filter(col("score") > 500)
-print(f"After filter: {filtered.rdd.getNumPartitions()}")     # 8
-
-# groupBy uses spark.sql.shuffle.partitions (default 200)
-grouped = df.groupBy("name").count()
-print(f"After groupBy: {grouped.rdd.getNumPartitions()}")     # 200
-
-# join also uses shuffle partitions
-joined = df.join(df, on="id")
-print(f"After join: {joined.rdd.getNumPartitions()}")         # 200
-```
-
-That jump from 8 to 200 after a groupBy is why many beginners see their jobs produce hundreds of tiny output files. Setting `spark.sql.shuffle.partitions` to a reasonable number helps:
-
-```python
-spark.conf.set("spark.sql.shuffle.partitions", 8)
-grouped = df.groupBy("name").count()
-print(f"After groupBy: {grouped.rdd.getNumPartitions()}")     # 8
-```
+Lesson 22 compares the two in detail.
 
 ## Common Mistakes
 
-- **Leaving `spark.sql.shuffle.partitions` at the default 200 for small datasets.** If your data is a few MB, 200 partitions means each partition has kilobytes of data — pure overhead. Set it to 2-10 for small datasets.
-- **Using `repartition` when `coalesce` would work.** Repartition triggers a full shuffle (moving data across the cluster). If you just want fewer partitions, `coalesce` avoids the shuffle by combining adjacent partitions.
-- **Ignoring partition count in the Spark UI.** The Tasks column in the Spark UI shows you exactly how many partitions each stage processed. If you see 200 tasks completing in 5ms each, your partition count is too high.
+- **Hard-coding a tiny `spark.sql.shuffle.partitions` "for performance".** With AQE on, small data already gets coalesced. A value like 4 that suits your laptop becomes far too few when the same job runs on a big table in production.
+- **Turning AQE off without a reason.** It's on by default because it usually helps. If you disable it, every shuffle uses exactly `spark.sql.shuffle.partitions`.
+- **Assuming one file = one partition.** Spark packs small files together and splits big ones.
+- **Ignoring the Spark UI.** The task count and per-task sizes in the Stages tab tell you more than any rule of thumb.
+
+## Practice
+
+**1.** Make a DataFrame of 10,000 rows with `spark.range(10000)`, repartition it to 5 and show how many rows land in each partition.
+
+<details><summary>Show answer</summary>
+
+```python
+nums = spark.range(10000).repartition(5)
+nums.groupBy(spark_partition_id().alias("partition")).count().orderBy("partition").show()
+```
+
+```
++---------+-----+
+|partition|count|
++---------+-----+
+|        0| 2000|
+|        1| 2000|
+|        2| 2000|
+|        3| 2000|
+|        4| 2000|
++---------+-----+
+```
+
+</details>
+
+**2.** Group `df` by `score % 10` (a column you add) and count. How many partitions does the result have with AQE on? Why not 200?
+
+<details><summary>Show answer</summary>
+
+```python
+by_bucket = df.withColumn("bucket", col("score") % 10).groupBy("bucket").count()
+print("Partitions:", by_bucket.rdd.getNumPartitions())
+```
+
+```
+Partitions: 1
+```
+
+The shuffle planned 200 partitions, but AQE saw only a few bytes of output and coalesced them into one.
+
+</details>
+
+**3.** Read `data/users_small_files` back, filter it to `id < 100`, and print the partition count. Does a filter change it?
+
+<details><summary>Show answer</summary>
+
+```python
+small = spark.read.parquet("data/users_small_files").filter(col("id") < 100)
+print("Partitions after filter:", small.rdd.getNumPartitions())
+```
+
+```
+Partitions after filter: 4
+```
+
+No. A filter is a narrow transformation: each partition is filtered on its own, so the count stays the same even if many partitions end up nearly empty.
+
+</details>
 
 ## Key Takeaways
 
-- Partitions are chunks of data that Spark processes in parallel — one task per partition.
-- Default partition count depends on the data source and operation type.
-- After shuffle operations, Spark uses `spark.sql.shuffle.partitions` (default 200) — tune this for your data size.
-- Aim for 2-4 partitions per core, with 100 MB – 1 GB per partition.
-- Use `rdd.getNumPartitions()` and `spark_partition_id()` to inspect partitions.
-- Too few partitions = wasted cores. Too many = scheduling overhead. Both are bad.
+- Partitions are the unit of parallel work: one task per partition per stage.
+- In-memory data starts with `defaultParallelism` partitions; files are packed into partitions of up to 128 MB.
+- Shuffles plan `spark.sql.shuffle.partitions` (200), and AQE, on by default, merges them based on real data size. Small jobs no longer produce 200 tiny files.
+- Aim for roughly 64–200 MB per partition; raise the shuffle partition count for very large shuffles, because AQE only merges.
+- Check partition counts with `rdd.getNumPartitions()` and `spark_partition_id()`, and sizes in the Spark UI.
 
 ## Next Lesson
 
-We've mentioned "shuffle" several times without fully explaining it. In **Lesson 20: Shuffles — The Most Expensive Thing in Spark**, we'll finally dig into what shuffles are, why they're slow, and how to minimize them.
+We keep saying "shuffle". In **Lesson 20: Shuffles — The Most Expensive Thing in Spark**, we'll see what moves, why it costs so much, and how to shuffle less.

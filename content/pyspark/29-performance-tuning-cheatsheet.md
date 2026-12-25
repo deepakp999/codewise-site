@@ -1,10 +1,10 @@
 ---
 title: "PySpark Performance Tuning Cheat Sheet"
-description: "A quick-reference guide to PySpark optimization: shuffle reduction, join strategies, partition tuning, caching rules, and key Spark configurations."
+description: "A one-page PySpark tuning reference for Spark 4: the AQE-era defaults, join and partition rules, caching, UDFs, skew, and which settings go in spark-submit vs spark.conf.set."
 order: 29
 module: "interview-prep"
 module_title: "Interview Prep & Next Steps"
-tags: ["pyspark", "performance", "optimization", "cheat sheet", "reference"]
+tags: ["pyspark", "performance", "optimization", "cheat sheet", "AQE", "reference"]
 prev_slug: "interview-questions"
 next_slug: "where-to-go-next"
 ---
@@ -13,174 +13,228 @@ next_slug: "where-to-go-next"
 
 ## What This Page Is
 
-This is a one-page reference — not a lesson. Bookmark it. Come back to it when your PySpark job is slow. Every tip here is explained in detail in earlier lessons (referenced in parentheses).
+A one-page reference, not a lesson. Come back to it when a job is slow. Each rule points to the lesson that explains it. Defaults are for Spark 4.3 and come from the [performance tuning guide](https://spark.apache.org/docs/latest/sql-performance-tuning.html) and the [configuration guide](https://spark.apache.org/docs/latest/configuration.html).
 
-## Rule 1: Reduce What Gets Shuffled
+The big change from older cheat sheets: **Adaptive Query Execution (AQE) is on by default** (since Spark 3.2). It already does much of what people used to tune by hand, so the first rule is to check what Spark is doing before changing settings.
 
-Shuffles are the #1 performance bottleneck. (Lesson 20)
+## Where Settings Go
 
-**Filter early.** Move `filter()` before `groupBy()` and `join()`. Fewer rows = smaller shuffle.
+Spark has two kinds of settings, and mixing them up is a common tuning mistake.
 
-**Select only needed columns.** Before a join, select only the join key plus the columns you actually need. `orders.select("customer_id", "amount").join(...)` shuffles less data than `orders.join(...)`.
+**Launch-time settings** (memory, cores, executors, serializer) size the JVMs. They must be set *before* the session starts: on the `spark-submit` command line, in `spark-defaults.conf`, or in the builder of a brand-new session.
 
-**Use `agg()` for multiple aggregations.** `df.groupBy("dept").agg(count("*"), avg("salary"))` shuffles once. Separate `count()` and `avg()` calls shuffle twice.
+```bash
+spark-submit \
+    --driver-memory 2g \
+    --executor-memory 4g \
+    --executor-cores 4 \
+    --conf spark.executor.memoryOverhead=1g \
+    --conf spark.dynamicAllocation.enabled=true \
+    my_job.py
+```
 
-**Avoid unnecessary `orderBy()`.** Sorting triggers a full shuffle. Only sort at the final output step if the consumer requires ordered data.
+```python
+from pyspark.sql import SparkSession
+import pyspark.sql.functions as F
 
-## Rule 2: Broadcast Small Tables
+# The builder works too, but only when it creates the session.
+# On a cluster, prefer spark-submit so the code doesn't override ops' settings.
+spark = (SparkSession.builder
+         .appName("TuningCheatSheet")
+         .config("spark.executor.memory", "4g")
+         .config("spark.executor.cores", "4")
+         .getOrCreate())
+spark.sparkContext.setLogLevel("ERROR")
+```
 
-If one join table fits in executor memory (< 100 MB), broadcast it. (Lesson 25)
+**Runtime SQL settings** (`spark.sql.*`) can be changed on a running session with `spark.conf.set`. Trying that with a launch-time setting fails:
+
+```python
+spark.conf.set("spark.sql.shuffle.partitions", "64")        # fine: runtime SQL setting
+print(spark.conf.get("spark.sql.shuffle.partitions"))
+
+for key, value in [("spark.executor.memory", "8g"),
+                   ("spark.serializer", "org.apache.spark.serializer.KryoSerializer")]:
+    try:
+        spark.conf.set(key, value)
+    except Exception as e:
+        print(str(e).split(" SQLSTATE")[0])
+
+spark.conf.unset("spark.sql.shuffle.partitions")            # back to the default
+```
+
+### Expected Output
+```
+64
+[CANNOT_MODIFY_CONFIG] Cannot modify the value of the Spark config: "spark.executor.memory".
+See also 'https://spark.apache.org/docs/latest/sql-migration-guide.html#ddl-statements'.
+[CANNOT_MODIFY_CONFIG] Cannot modify the value of the Spark config: "spark.serializer".
+See also 'https://spark.apache.org/docs/latest/sql-migration-guide.html#ddl-statements'.
+```
+
+Settings in code win over `spark-submit --conf`, which win over `spark-defaults.conf`. Serverless platforms (Databricks serverless, Free Edition) allow only a short list of runtime settings ([serverless limitations](https://docs.databricks.com/aws/en/compute/serverless/limitations)).
+
+## The Defaults You Already Get
+
+```python
+for key in [
+    "spark.sql.adaptive.enabled",
+    "spark.sql.adaptive.coalescePartitions.enabled",
+    "spark.sql.adaptive.advisoryPartitionSizeInBytes",
+    "spark.sql.adaptive.skewJoin.enabled",
+    "spark.sql.autoBroadcastJoinThreshold",
+    "spark.sql.shuffle.partitions",
+    "spark.sql.files.maxPartitionBytes",
+    "spark.sql.ansi.enabled",
+    "spark.sql.execution.arrow.pyspark.enabled",
+    "spark.sql.execution.pythonUDF.arrow.enabled",
+]:
+    print(f"{key} = {spark.conf.get(key)}")
+```
+
+### Expected Output
+```
+spark.sql.adaptive.enabled = true
+spark.sql.adaptive.coalescePartitions.enabled = true
+spark.sql.adaptive.advisoryPartitionSizeInBytes = 67108864b
+spark.sql.adaptive.skewJoin.enabled = true
+spark.sql.autoBroadcastJoinThreshold = 10485760b
+spark.sql.shuffle.partitions = 200
+spark.sql.files.maxPartitionBytes = 134217728b
+spark.sql.ansi.enabled = true
+spark.sql.execution.arrow.pyspark.enabled = true
+spark.sql.execution.pythonUDF.arrow.enabled = true
+```
+
+What that means in practice:
+
+| Setting | Default | What it does for you |
+|---|---|---|
+| AQE | on | Re-plans the query using real shuffle sizes |
+| Coalesce partitions | on | Merges the 200 initial shuffle partitions into fewer, toward 64 MB each |
+| Skew join | on | Splits a sort-merge join partition that is > 5× the median and > 256 MB |
+| Auto-broadcast | 10 MB | Broadcasts join sides under 10 MB; AQE can also switch at runtime |
+| File partitions | 128 MB | Packs files into read partitions of up to 128 MB, combining small files |
+| ANSI mode | on (since 4.0) | Bad casts and overflows raise errors instead of returning null |
+| Arrow for pandas and Python UDFs | on (since 4.2) | Faster `toPandas()`, `createDataFrame(pandas_df)` and Python UDFs ([upgrade guide](https://spark.apache.org/docs/latest/api/python/migration_guide/pyspark_upgrade.html)) |
+
+Don't paste `spark.sql.adaptive.enabled=true` into every job: it's already on.
+
+## Rule 1: Do Less Shuffling (Lesson 20)
+
+- **One `agg()` for several aggregations.** `groupBy("dept").agg(F.count("*"), F.avg("salary"))` is one shuffle; two separate queries are two.
+- **Sort only at the end, and only if a consumer needs it.** `orderBy` is a full shuffle.
+- **Don't `repartition()` "just in case".** Each call is a shuffle. AQE already sizes shuffle partitions.
+- **Filters and column selection:** Catalyst pushes them down for you in DataFrame code (Lesson 21). They matter most around things it can't see through: UDFs, `cache()`d DataFrames, and RDD code.
+
+## Rule 2: Get the Right Join (Lesson 25)
 
 ```python
 from pyspark.sql.functions import broadcast
-result = large_df.join(broadcast(small_df), on="key")
+# result = large_df.join(broadcast(small_df), on="key")
 ```
 
-Spark auto-broadcasts tables under 10 MB. Override with:
-```python
-spark.conf.set("spark.sql.autoBroadcastJoinThreshold", 50 * 1024 * 1024)  # 50 MB
-```
+- Read `explain()`: `BroadcastHashJoin` = no shuffle of the big side; `SortMergeJoin` with `Exchange` on both sides = shuffle join.
+- Tables built from Python lists or RDDs have no size estimate, so they don't auto-broadcast at planning time. Add `broadcast()` when you know they're small.
+- Raising `spark.sql.autoBroadcastJoinThreshold` is a runtime setting; keep forced broadcasts to tables that fit easily in executor memory.
 
-Check `explain()` for `BroadcastHashJoin` to verify.
+## Rule 3: Let AQE Size Partitions (Lessons 19, 22)
 
-## Rule 3: Tune Partition Count
-
-Target: 2–4 partitions per core, 100 MB – 1 GB per partition. (Lesson 19)
-
-```python
-# Check current partition count
-df.rdd.getNumPartitions()
-
-# Set shuffle partition count (default 200 — too many for small data)
-spark.conf.set("spark.sql.shuffle.partitions", 8)  # Adjust to your data size
-
-# Reduce partitions without shuffle
-df.coalesce(4)
-
-# Redistribute evenly (triggers shuffle)
-df.repartition(8)
-```
-
-**Signs of wrong partition count:**
-- Tasks completing in < 100ms → too many partitions
-- One task taking 10x longer than others → data skew or too few partitions
-- Executors sitting idle → too few partitions
-
-## Rule 4: Cache Wisely
-
-Cache DataFrames that are expensive AND reused. (Lesson 24)
+- **Leave `spark.sql.shuffle.partitions` at 200 unless you have a reason.** AQE coalesces it. On very large jobs, raise the *initial* number so AQE has room to merge down.
+- **Target roughly 64–200 MB per partition.** Much larger risks spills and out-of-memory errors.
+- **On busy shared clusters**, the guide suggests setting `spark.sql.adaptive.coalescePartitions.parallelismFirst=false`, so AQE respects the 64 MB advisory size instead of maximizing parallelism.
+- **Too many small output files?** Use the `REBALANCE` hint (or `df.coalesce(n)`) before writing, and the `maxRecordsPerFile` write option to cap file size. As the output below shows, with the default `parallelismFirst=true` AQE keeps as many files as there are cores (4 on the machine used here); with `false` it packs them toward 64 MB, giving 1 file for this small table.
 
 ```python
-expensive_df.cache()          # Mark for caching
-expensive_df.count()          # Force materialization
-# ... use expensive_df multiple times ...
-expensive_df.unpersist()      # Free memory when done
+import os
+
+df = spark.range(1_000_000).withColumn("bucket", F.col("id") % 10)
+print(df.rdd.getNumPartitions())            # classic Spark only; no .rdd on Spark Connect
+
+def files_written(path):
+    return len([f for f in os.listdir(path) if f.endswith(".parquet")])
+
+df.hint("rebalance").write.mode("overwrite").parquet("out/rebalanced")
+print("default:", files_written("out/rebalanced"))
+
+spark.conf.set("spark.sql.adaptive.coalescePartitions.parallelismFirst", "false")
+df.hint("rebalance").write.mode("overwrite").parquet("out/rebalanced")
+print("parallelismFirst=false:", files_written("out/rebalanced"))
+spark.conf.unset("spark.sql.adaptive.coalescePartitions.parallelismFirst")
 ```
 
-**Do cache:** Join results used for multiple output tables. Filtered datasets used in multiple aggregations.
+### Expected Output
+```
+4
+default: 4
+parallelismFirst=false: 1
+```
 
-**Don't cache:** DataFrames used only once. Cheap operations (simple selects). Very large DataFrames that won't fit in memory.
-
-## Rule 5: Avoid UDFs
-
-Built-in functions are 10–100x faster than Python UDFs. (Lesson 17)
+## Rule 4: Cache Only What's Reused (Lesson 24)
 
 ```python
-# SLOW: Python UDF
-@udf(returnType=StringType())
-def get_domain(email):
-    return email.split("@")[1]
-
-# FAST: Built-in functions
-from pyspark.sql.functions import split, element_at
-df.withColumn("domain", element_at(split(col("email"), "@"), 2))
+expensive = df.groupBy("bucket").count().cache()
+expensive.count()       # materialize once
+# ... use `expensive` several times ...
+expensive.unpersist()   # free the memory
 ```
 
-If you must use a UDF, use `@pandas_udf` for 5–10x improvement.
+Cache when a DataFrame is expensive **and** used more than once. Don't cache one-off results or tables bigger than the cluster's memory. The DataFrame default is `MEMORY_AND_DISK_DESER`. On Databricks serverless, `cache()` needs a recent environment version and `CACHE TABLE` isn't supported.
 
-## Rule 6: Use the Right File Format
-
-Parquet > JSON > CSV for everything except external interfaces. (Lesson 12)
-
-- **Parquet:** Columnar, compressed, schema-embedded. Supports column pruning and predicate pushdown.
-- **CSV:** Only for import/export to non-Spark systems.
-- **JSON:** Only for API data ingestion.
-
-Partition output by commonly queried columns:
-```python
-df.write.partitionBy("year", "month").parquet("output/")
-```
-
-## Rule 7: Define Schemas Explicitly
-
-`inferSchema=True` reads the data twice. (Lesson 7)
+## Rule 5: Prefer Built-in Functions (Lesson 17)
 
 ```python
-# SLOW
-df = spark.read.csv("data.csv", header=True, inferSchema=True)
-
-# FAST (2-3x for large files)
-schema = "id INT, name STRING, salary DOUBLE, date DATE"
-df = spark.read.csv("data.csv", header=True, schema=schema)
+emails = spark.createDataFrame([("alice@meridian.com",), ("bob@techmart.in",)], ["email"])
+emails.withColumn("domain", F.split_part("email", F.lit("@"), F.lit(2))).show()
 ```
 
-## Rule 8: Fix Data Skew
-
-If one partition is 10x+ larger than others, use salting. (Lesson 26)
-
-**For skewed joins:**
-```python
-# Add salt to large table, explode small table
-orders_salted = orders.withColumn("salt", (rand() * 10).cast("int"))
-products_exploded = products.crossJoin(spark.range(10).withColumnRenamed("id", "salt"))
-result = orders_salted.join(products_exploded, on=["product_id", "salt"])
+### Expected Output
+```
++------------------+------------+
+|             email|      domain|
++------------------+------------+
+|alice@meridian.com|meridian.com|
+|   bob@techmart.in| techmart.in|
++------------------+------------+
 ```
 
-**For skewed groupBy:** Use two-stage aggregation (partial agg with salt → final agg without salt).
+Order of preference: built-in function → SQL UDF → `pandas_udf` (vectorized) → plain `udf`. Since Spark 4.2, plain Python UDFs use Arrow batches by default, which makes them faster than before, but they still run Python per row and hide the logic from Catalyst.
 
-**Enable AQE** for automatic moderate-skew handling:
-```python
-spark.conf.set("spark.sql.adaptive.enabled", "true")
-spark.conf.set("spark.sql.adaptive.skewJoin.enabled", "true")
-```
+## Rule 6: Use Columnar Formats (Lessons 12, 23)
 
-## Key Spark Configurations
+- **Parquet** for files, and **Delta Lake** or **Apache Iceberg** for tables you update (atomic writes, `MERGE`, time travel).
+- CSV and JSON only at the edges: ingesting from or exporting to other systems.
+- `partitionBy` on low-cardinality columns you filter by (date, country), never on IDs.
+
+## Rule 7: Give Schemas Explicitly (Lesson 7)
+
+`inferSchema=True` reads the data an extra time to guess types, and may guess wrong. A schema string skips that pass:
 
 ```python
-# Parallelism
-spark.conf.set("spark.sql.shuffle.partitions", "200")    # Partitions after shuffle
-spark.conf.set("spark.default.parallelism", "200")       # RDD parallelism
-
-# Memory
-spark.conf.set("spark.executor.memory", "4g")            # Per-executor RAM
-spark.conf.set("spark.driver.memory", "2g")              # Driver RAM
-spark.conf.set("spark.memory.fraction", "0.6")           # Fraction of executor memory for Spark
-
-# Joins
-spark.conf.set("spark.sql.autoBroadcastJoinThreshold", "10485760")  # 10 MB
-
-# Adaptive Query Execution
-spark.conf.set("spark.sql.adaptive.enabled", "true")
-spark.conf.set("spark.sql.adaptive.coalescePartitions.enabled", "true")
-spark.conf.set("spark.sql.adaptive.skewJoin.enabled", "true")
-
-# Serialization
-spark.conf.set("spark.serializer", "org.apache.spark.serializer.KryoSerializer")
+# spark.read.csv("data.csv", header=True, schema="id INT, name STRING, salary DOUBLE, hire_date DATE")
 ```
+
+## Rule 8: Handle Skew (Lesson 26)
+
+- Measure first: `groupBy(key).count()` ordered descending, and max vs median task time in the Spark UI.
+- Joins: AQE's skew join is on by default; confirm `SortMergeJoin(skew=true)` in the final plan.
+- Built-in aggregations (`sum`, `count`, `avg`) pre-aggregate before the shuffle, so they rarely need help.
+- Top-N windows (`row_number() <= N`): Spark already trims each key before the shuffle (`WindowGroupLimit` in the plan).
+- Other windows, `collect_list`, per-group Python, or joins AQE doesn't catch: split the hot key off, or salt it where the work can be combined in pieces.
 
 ## Debugging Checklist
 
-When a PySpark job is slow:
+When a job is slow:
 
-1. **Open the Spark UI** (localhost:4040)
-2. **Check stages** — which stage is slowest?
-3. **Check shuffle size** — is it disproportionately large?
-4. **Check task distribution** — is one task much slower (skew)?
-5. **Run `explain()`** — is Spark doing BroadcastHashJoin or SortMergeJoin?
-6. **Check partition count** — too many small tasks or too few large ones?
-7. **Check for UDFs** — can they be replaced with built-in functions?
-8. **Check caching** — are expensive DataFrames recomputed multiple times?
+1. **Open the Spark UI** (`http://localhost:4040` locally; on Databricks serverless use the query profile, since there's no Spark UI).
+2. **Find the slowest stage.** Is it a shuffle stage?
+3. **Compare max vs median task time.** A big gap means skew.
+4. **Check shuffle read/write and spill sizes.** Spill means partitions are too big for memory.
+5. **Run `explain()` after the query has run** (`isFinalPlan=true`): which join did AQE end up with?
+6. **Look for Python UDFs** (`BatchEvalPython` or `ArrowEvalPython` in the plan): can a built-in replace them?
+7. **Look for recomputation:** is an expensive DataFrame used several times without `cache()`?
+8. **Only then change settings**, one at a time, and measure again.
 
 ## Next Lesson
 
-You've learned PySpark from zero to production. In **Lesson 30: Where to Go Next**, we'll map out your continued learning path — Structured Streaming, MLlib, Delta Lake, Databricks, and beyond.
+You've gone from zero to production PySpark. In **Lesson 30: Where to Go Next**, we map out what to learn next: Structured Streaming, table formats, cloud platforms and certifications.

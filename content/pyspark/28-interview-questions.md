@@ -1,6 +1,6 @@
 ---
-title: "Top 20 PySpark Interview Questions (With Code Answers)"
-description: "Prepare for data engineer interviews with the 20 most-asked PySpark questions, organized by difficulty, with runnable code examples and explanations."
+title: "PySpark Interview Questions (With Code Answers)"
+description: "Prepare for data engineering interviews: core PySpark questions, Spark 4 topics (AQE, Spark Connect, ANSI mode) and scenario questions, with runnable code answers."
 order: 28
 module: "interview-prep"
 module_title: "Interview Prep & Next Steps"
@@ -9,211 +9,280 @@ prev_slug: "production-pyspark"
 next_slug: "performance-tuning-cheatsheet"
 ---
 
-# Top 20 PySpark Interview Questions
+# PySpark Interview Questions
 
 ## What You'll Learn
-- The 20 most commonly asked PySpark questions in data engineering interviews
-- Concise answers with code examples
-- Which lesson in this course covers each topic in depth
+- Short, accurate answers to the core PySpark questions, with code
+- The Spark 4-era topics interviewers now probe: AQE, Spark Connect, ANSI mode, table formats
+- How to answer scenario questions ("this job got slow, what do you do?")
+- Which lesson covers each topic in depth
 
-## Beginner Level
+A good interview answer is two or three sentences, one example, and the trade-off. The answers below follow that shape. The code uses the employee table from Lesson 10:
+
+```python
+from pyspark.sql import SparkSession
+import pyspark.sql.functions as F
+from pyspark.sql.functions import col
+from pyspark.sql.window import Window
+
+spark = SparkSession.builder.appName("Interview").getOrCreate()
+spark.sparkContext.setLogLevel("ERROR")
+
+df = spark.createDataFrame([
+    ("Alice", "Engineering", 120000), ("Bob", "Marketing", 95000),
+    ("Charlie", "Engineering", 130000), ("Diana", "Sales", 88000),
+    ("Eve", "Marketing", 92000), ("Frank", "Engineering", 145000),
+    ("Grace", "Sales", 97000), ("Henry", "Marketing", 105000),
+], ["name", "department", "salary"])
+```
+
+## Core Questions
 
 ### 1. What is PySpark and how does it differ from pandas?
 
-PySpark is the Python API for Apache Spark, a distributed computing framework. The key difference: pandas processes data on a single machine's memory, while PySpark distributes data across a cluster of machines.
-
-PySpark DataFrames are immutable and lazily evaluated. Pandas DataFrames are mutable and execute immediately. Use pandas for data under 10 GB, PySpark when data exceeds single-machine memory.
-
-*Covered in: Lesson 1 (What is Spark) and Lesson 2 (Spark vs Pandas)*
+PySpark is the Python API for Apache Spark, a distributed engine that runs on the JVM. pandas works in one machine's memory and runs each step immediately; Spark DataFrames are immutable, lazily evaluated and split across executors. If the data fits comfortably on one machine, pandas, Polars or DuckDB are usually simpler and faster; Spark pays off when it doesn't, or when the platform is already Spark. *(Lessons 1–2)*
 
 ### 2. What is a SparkSession?
 
-SparkSession is the entry point to all PySpark functionality. It manages the connection to the Spark cluster and provides methods to create DataFrames, run SQL queries, and configure Spark settings.
+The entry point for DataFrames, SQL and configuration. `getOrCreate()` returns the existing session if there is one, so libraries and notebooks don't create duplicates.
 
 ```python
-spark = SparkSession.builder \
-    .appName("MyApp") \
-    .config("spark.sql.shuffle.partitions", 200) \
-    .getOrCreate()
+spark = SparkSession.builder.appName("MyApp").getOrCreate()
+print(spark.version)
 ```
 
-Always use `.getOrCreate()` to avoid creating multiple sessions.
+### Expected Output
+```
+4.3.0
+```
 
-*Covered in: Lesson 4 (Your First SparkSession)*
+*(Lesson 4)*
 
-### 3. What is the difference between `filter()` and `where()`?
+### 3. `filter()` vs `where()`?
 
-There is no difference. `where()` is an alias for `filter()`. They produce identical execution plans. Use whichever reads more naturally for your team.
+No difference: `where()` is an alias of `filter()` and both produce the same plan. *(Lesson 8)*
 
-*Covered in: Lesson 8 (Selecting, Filtering, and Sorting)*
-
-### 4. How do you handle null values in PySpark?
+### 4. How do you handle nulls?
 
 ```python
-# Drop rows with nulls
-df.dropna()                          # Any column
-df.dropna(subset=["name", "email"])  # Specific columns
-
-# Fill nulls
-df.fillna({"salary": 0, "department": "Unknown"})
-
-# Check for nulls
-df.filter(col("salary").isNull())
+df.dropna(subset=["salary"])                       # drop rows with a null salary
+df.fillna({"salary": 0, "department": "Unknown"})  # fill per column
+df.filter(col("salary").isNull())                  # find them
 ```
 
-Use `.isNull()`, not `== None`. Python's `is None` doesn't work with PySpark columns.
+Use `isNull()`, never `== None`: comparing with null gives null, so the filter matches nothing. With ANSI mode on (Spark 4 default), also know `try_cast` for dirty strings (question 20). *(Lesson 11)*
 
-*Covered in: Lesson 11 (Handling Nulls)*
+### 5. What join types exist?
 
-### 5. What are the different join types in PySpark?
-
-Inner (matching rows only), left (all left + matching right), right (all right + matching left), full outer (all rows from both), anti (left rows with no right match), cross (all combinations).
+Inner, left, right, full outer, left semi (left rows that have a match, left columns only), left anti (left rows with no match) and cross.
 
 ```python
-df1.join(df2, on="key", how="inner")   # default
-df1.join(df2, on="key", how="left")
-df1.join(df2, on="key", how="left_anti")
+depts = spark.createDataFrame([("Engineering", "Bangalore"), ("Sales", "Chennai")], ["department", "office"])
+print(df.join(depts, on="department", how="left_anti").select("name").count())
 ```
 
-*Covered in: Lesson 15 (Joins)*
+### Expected Output
+```
+3
+```
 
-## Intermediate Level
+The three Marketing employees have no office row. *(Lesson 15)*
 
-### 6. What is lazy evaluation?
+### 6. What is lazy evaluation, and transformations vs actions?
 
-Transformations (filter, select, join) are not executed immediately. Spark builds a DAG of operations and only executes when an action (show, count, write) is called. This allows the Catalyst optimizer to rearrange and optimize the entire chain before running anything.
+Transformations (`filter`, `select`, `join`, `groupBy`) only add steps to a plan. Actions (`show`, `count`, `collect`, `write`) run it. Waiting lets the Catalyst optimizer see the whole query before running anything. Each action re-runs the plan from the source unless the data is cached. *(Lesson 18)*
 
-*Covered in: Lesson 18 (Lazy Evaluation and the DAG)*
+### 7. What is a partition, and how many are there?
 
-### 7. What is the difference between transformations and actions?
+A partition is a chunk of rows processed by one task. File reads pack data into partitions of up to `spark.sql.files.maxPartitionBytes` (128 MB), combining small files. After a shuffle, Spark starts from `spark.sql.shuffle.partitions` (200), and AQE then merges small ones toward `spark.sql.adaptive.advisoryPartitionSizeInBytes` (64 MB). A sensible target is roughly 64–200 MB per partition: much bigger risks spills and out-of-memory errors. *(Lesson 19)*
 
-Transformations create a new DataFrame without executing (filter, select, groupBy, join). Actions trigger computation and return results (show, count, collect, write). Every action recomputes the entire chain unless the data is cached.
+### 8. What is a shuffle, and why is it expensive?
 
-*Covered in: Lesson 18 (Lazy Evaluation and the DAG)*
+Moving rows between executors so equal keys meet, caused by `groupBy`, joins (except broadcast joins), `distinct`, `orderBy` and `repartition`. It costs disk writes, network transfer and serialization, and it ends a stage. *(Lesson 20)*
 
-### 8. What is a partition in Spark?
+### 9. Narrow vs wide transformations?
 
-A partition is a chunk of data that Spark processes in parallel. One task processes one partition. Spark creates one partition per CPU core by default, or uses `spark.sql.shuffle.partitions` (default 200) after shuffle operations.
+Narrow (`filter`, `select`, `withColumn`) work within each partition. Wide (`groupBy`, `join`, `orderBy`) need rows from many partitions, so they shuffle and start a new stage. *(Lesson 20)*
 
-Optimal partition size: 100 MB – 1 GB of data per partition.
+### 10. `repartition()` vs `coalesce()`?
 
-*Covered in: Lesson 19 (Partitions)*
-
-### 9. What is a shuffle and why is it expensive?
-
-A shuffle occurs when data must move between partitions across machines — triggered by groupBy, join, orderBy, and distinct. It's expensive because it involves disk I/O (writing shuffle files), network transfer (sending data between nodes), and serialization/deserialization.
-
-*Covered in: Lesson 20 (Shuffles)*
-
-### 10. What is the difference between `repartition()` and `coalesce()`?
-
-`repartition(n)` triggers a full shuffle and creates exactly n evenly distributed partitions. Can increase or decrease. `coalesce(n)` avoids a shuffle by combining adjacent partitions. Can only decrease. May produce uneven partitions.
-
-Use `coalesce` to reduce partition count, `repartition` to increase or when you need even distribution.
-
-*Covered in: Lesson 22 (Repartition vs Coalesce)*
+`repartition(n)` shuffles into n roughly equal partitions (up or down, optionally by column). `coalesce(n)` only merges existing partitions, without a shuffle, so it can only go down and may be uneven. *(Lesson 22)*
 
 ### 11. What is a broadcast join?
 
-A broadcast join copies a small table to every executor, eliminating the shuffle for the large table. Spark auto-broadcasts tables under 10 MB. Use `broadcast()` to force it for larger lookup tables.
-
-```python
-from pyspark.sql.functions import broadcast
-result = large_df.join(broadcast(small_df), on="key")
-```
-
-*Covered in: Lesson 25 (Broadcast Joins)*
+The small table is copied to every executor, so the large table isn't shuffled. Spark does it automatically below `spark.sql.autoBroadcastJoinThreshold` (10 MB), AQE can switch to it at runtime, and `broadcast(df)` forces it. *(Lesson 25)*
 
 ### 12. What are window functions?
 
-Window functions compute values across a group of rows related to the current row, without collapsing the data. Used for rankings, running totals, and comparing each row to its group.
+Calculations over rows related to the current row, without collapsing them like `groupBy` does: rankings, running totals, differences from the group average.
 
 ```python
-from pyspark.sql.window import Window
-from pyspark.sql.functions import rank
-
-window = Window.partitionBy("department").orderBy(col("salary").desc())
-df.withColumn("rank", rank().over(window))
+by_dept = Window.partitionBy("department").orderBy(col("salary").desc())
+df.withColumn("rank", F.rank().over(by_dept)).filter(col("rank") == 1).orderBy("department").show()
 ```
 
-*Covered in: Lesson 10 (GroupBy and Window Functions)*
+### Expected Output
+```
++-----+-----------+------+----+
+| name| department|salary|rank|
++-----+-----------+------+----+
+|Frank|Engineering|145000|   1|
+|Henry|  Marketing|105000|   1|
+|Grace|      Sales| 97000|   1|
++-----+-----------+------+----+
+```
 
-## Advanced Level
+*(Lesson 10)*
 
-### 13. What is the Catalyst optimizer?
+### 13. What does the Catalyst optimizer do?
 
-Catalyst is Spark's query optimizer. It transforms your logical query plan into an optimized physical plan through predicate pushdown (filter early), column pruning (read only needed columns), join reordering, and constant folding. UDFs are opaque to Catalyst — it can't optimize through them.
+It turns your query into a logical plan, optimizes it with rules (predicate pushdown, column pruning, constant folding), then picks a physical plan. Cost-based join reordering exists but is off by default and needs table statistics from `ANALYZE TABLE`. Python UDFs are opaque to it. *(Lesson 21)*
 
-*Covered in: Lesson 21 (Catalyst Optimizer)*
+### 14. Why are Python UDFs slower than built-in functions?
 
-### 14. Why are Python UDFs slow?
+Rows have to leave the JVM, go to a Python worker and come back, and Catalyst can't optimize inside the function. Since Spark 4.2, regular Python UDFs use Arrow batches by default ([upgrade guide](https://spark.apache.org/docs/latest/api/python/migration_guide/pyspark_upgrade.html)), which cuts the transfer cost but not the Python execution or the lost optimization. Order of preference: built-in function, then a SQL UDF (stays in the JVM, since 4.0), then `pandas_udf` (vectorized), then plain `udf`. *(Lesson 17)*
 
-Python UDFs require serializing each row from JVM to Python, executing the Python function, and serializing the result back. This row-by-row serialization is 10-100x slower than built-in functions. UDFs also prevent Catalyst from optimizing (no predicate pushdown through UDFs).
+### 15. `cache()` vs `persist()`?
 
-Use Pandas UDFs (`@pandas_udf`) for 5-10x improvement over regular UDFs, or find a built-in function equivalent.
+`cache()` uses the default storage level; `persist(level)` lets you choose one. For DataFrames the default is `MEMORY_AND_DISK_DESER` (shown below as *Disk Memory Deserialized*). PySpark has no `MEMORY_ONLY_SER`-style levels: the [RDD guide](https://spark.apache.org/docs/latest/rdd-programming-guide.html) notes that Python objects are always stored serialized.
 
-*Covered in: Lesson 17 (UDFs)*
+```python
+from pyspark import StorageLevel
 
-### 15. How do you handle data skew?
+cached = df.cache()
+print(cached.storageLevel)
+print(df.select("name").persist(StorageLevel.DISK_ONLY).storageLevel)
+```
 
-Data skew means uneven partition sizes — one partition has far more data than others, becoming a bottleneck. Fixes: salting (add random values to the skewed key), two-stage aggregation, filtering hot keys for separate processing, and enabling Adaptive Query Execution.
+### Expected Output
+```
+Disk Memory Deserialized 1x Replicated
+Disk Serialized 1x Replicated
+```
 
-*Covered in: Lesson 26 (Data Skew)*
+Cache only what is expensive *and* reused, and `unpersist()` when done. *(Lesson 24)*
 
-### 16. What is the difference between `cache()` and `persist()`?
+### 16. Job → stage → task?
 
-`cache()` is shorthand for `persist(StorageLevel.MEMORY_AND_DISK)`. `persist()` lets you choose a storage level: MEMORY_ONLY, MEMORY_AND_DISK, DISK_ONLY, or serialized variants. Cache DataFrames that are expensive to compute AND used multiple times.
+Each action starts one or more jobs. A job splits into stages at shuffle boundaries. Each stage runs one task per partition on executor cores. With AQE, a job can gain or lose stages as it re-plans. *(Lesson 5)*
 
-*Covered in: Lesson 24 (Caching and Persistence)*
-
-### 17. Explain the execution hierarchy: Job → Stage → Task.
-
-A **Job** is created for each action (show, count, write). A job is divided into **Stages** at shuffle boundaries. Each stage is divided into **Tasks** — one per partition. Tasks are the actual units of work that run on executor cores.
-
-*Covered in: Lesson 5 (Understanding the Spark UI)*
-
-### 18. What are narrow vs wide transformations?
-
-Narrow transformations (filter, select, map) process each partition independently — no data movement. Wide transformations (groupBy, join, orderBy) require data from multiple partitions — triggering a shuffle. Every wide transformation creates a new stage boundary.
-
-*Covered in: Lesson 20 (Shuffles)*
-
-### 19. How would you optimize a slow PySpark job?
-
-Systematic approach: (1) Check the Spark UI for shuffle sizes and skew, (2) Reduce shuffles by filtering early and selecting fewer columns before joins, (3) Use broadcast joins for small tables, (4) Tune `spark.sql.shuffle.partitions` for your data size, (5) Cache intermediate results used multiple times, (6) Fix data skew with salting, (7) Replace UDFs with built-in functions, (8) Use `explain()` to verify the optimizer is doing what you expect.
-
-*Covered across: Lessons 20, 21, 24, 25, 26*
-
-### 20. How do you submit a PySpark application to a cluster?
+### 17. How do you submit a PySpark application?
 
 ```bash
-spark-submit \
-    --master yarn \
-    --deploy-mode cluster \
-    --num-executors 10 \
-    --executor-memory 4g \
-    --executor-cores 4 \
-    my_pipeline.py --date 2024-01-15
+spark-submit --master yarn --deploy-mode cluster \
+    --executor-memory 4g --executor-cores 4 --num-executors 10 \
+    daily_etl.py --date 2026-12-01
 ```
 
-Use `cluster` deploy mode in production (driver runs on the cluster). Configure executors, memory, and cores based on your data size and cluster resources.
+`cluster` mode for scheduled jobs, so the driver doesn't depend on the submitting machine. *(Lesson 27)*
 
-*Covered in: Lesson 27 (Production PySpark)*
+## Spark 4-Era Questions
+
+### 18. What is Adaptive Query Execution (AQE)?
+
+Re-planning during execution, using real statistics from finished shuffle stages. It merges small shuffle partitions, switches sort-merge joins to broadcast joins when one side turns out small, and splits skewed join partitions. It has been on by default since Spark 3.2:
+
+```python
+print(spark.conf.get("spark.sql.adaptive.enabled"))
+```
+
+### Expected Output
+```
+true
+```
+
+In `explain()`, look for `AdaptiveSparkPlan isFinalPlan=true` after the query has run. *(Lessons 18, 25, 26)*
+
+### 19. What is Spark Connect?
+
+A client-server mode (since Spark 3.4): your Python process sends unresolved plans over gRPC to a remote Spark server and gets Arrow batches back. You connect with `SparkSession.builder.remote("sc://host")`, or install only the light `pyspark-client` package. Per the [Spark Connect overview](https://spark.apache.org/docs/latest/spark-connect-overview.html), RDDs and `SparkContext` aren't available, so `spark.sparkContext.setLogLevel(...)` and `df.rdd` fail. Databricks serverless and Free Edition run this way.
+
+```python
+# not-run: needs a running Spark Connect server
+spark = SparkSession.builder.remote("sc://localhost:15002").getOrCreate()
+```
+
+### 20. What changed with ANSI mode in Spark 4?
+
+`spark.sql.ansi.enabled` is `true` by default since 4.0. Invalid casts and arithmetic overflow now raise errors instead of silently returning null or wrapping around. The `try_*` functions keep the old tolerant behaviour where you want it:
+
+```python
+dirty = spark.createDataFrame([("42",), ("n/a",)], ["raw"])
+dirty.select("raw", F.expr("try_cast(raw AS INT)").alias("as_int")).show()
+
+try:
+    dirty.select(col("raw").cast("int")).collect()
+except Exception as e:
+    print(type(e).__name__)
+    print(str(e).split(". ")[0])
+```
+
+### Expected Output
+```
++---+------+
+|raw|as_int|
++---+------+
+| 42|    42|
+|n/a|  NULL|
++---+------+
+
+NumberFormatException
+[CAST_INVALID_INPUT] The value 'n/a' of the type "STRING" cannot be cast to "INT" because it is malformed
+```
+
+Fix the data or use `try_cast`; don't switch ANSI off globally to make an error go away. *(Lesson 11; [ANSI compliance](https://spark.apache.org/docs/latest/sql-ref-ansi-compliance.html))*
+
+### 21. Why Delta Lake or Apache Iceberg instead of plain Parquet?
+
+They add a transaction log on top of Parquet files: atomic commits (readers never see half a write), `MERGE` for upserts, schema enforcement and evolution, and time travel. Plain Parquet overwrites delete files first, so a failed job can leave a gap. *(Lessons 23, 27, 30)*
+
+### 22. What is Structured Streaming?
+
+The DataFrame API on unbounded data. Spark runs the query as a series of small incremental batches, tracks progress in a checkpoint folder, and can recover after a failure. Key terms: output modes (append, update, complete), watermarks for late data, and triggers. *(Lesson 30)*
+
+### 23. Executors keep dying with out-of-memory errors. What do you check?
+
+Two kinds. **JVM heap** errors (`OutOfMemoryError`): too much data per task, so use smaller partitions, fix skew, avoid huge broadcasts. **Container killed for exceeding memory limits**: off-heap use, often Python workers, ran past the overhead allowance, which defaults to 10% of executor memory (minimum 384 MB, per the [configuration guide](https://spark.apache.org/docs/latest/configuration.html)). Raise `spark.executor.memoryOverhead` or give each executor fewer cores. Also: never `collect()` a big DataFrame to the driver.
+
+### 24. What is dynamic allocation?
+
+Spark adds executors when tasks queue up and removes idle ones. It's off by default in open-source Spark (`spark.dynamicAllocation.enabled`) and needs either an external shuffle service or shuffle tracking, so shuffle files aren't lost when an executor is removed. Managed platforms usually handle this for you.
+
+## Scenario Questions
+
+Many interviews include questions like these, where the interviewer describes a situation and listens to how you reason. Lead with measuring, then the fix.
+
+### S1. A daily job went from 20 minutes to 2 hours. The code didn't change.
+
+Ask what did change: data volume, a skewed key, a small table that grew past the broadcast threshold, or the cluster. Then open the Spark UI: find the slowest stage, compare max and median task time (skew), check shuffle and spill sizes, and run `explain()` to see whether a `BroadcastHashJoin` became a `SortMergeJoin`. Fix the cause you found, not all of them.
+
+### S2. A join of 2 billion orders with 50 million customers has one task running for an hour.
+
+Classic skew. Check the key distribution (`groupBy(key).count()` ordered descending). AQE's skew join should split the partition if it's over 5× the median and 256 MB; confirm with `SortMergeJoin(skew=true)` in the final plan. If AQE doesn't catch it, salt the hot keys, or split them off and handle them separately. If the hot key is a null or a placeholder like `"UNKNOWN"`, filter it out. *(Lesson 26)*
+
+### S3. After moving from Spark 3.5 to Spark 4, a job fails with `CAST_INVALID_INPUT`.
+
+ANSI mode is now on, and a column has values that can't be cast, such as `"n/a"` in a number column. Find the bad values, then use `try_cast` (returns null) where nulls are acceptable, or clean the data upstream. Turning `spark.sql.ansi.enabled` off hides the problem everywhere.
+
+### S4. A notebook works on a classic cluster but fails on serverless with an error about `sparkContext`.
+
+Serverless runs on Spark Connect, where `SparkContext` and RDDs don't exist. Replace `sc.parallelize` with `spark.createDataFrame`, drop `setLogLevel`, and replace RDD code with DataFrame code.
 
 ## Common Mistakes
 
-- **Giving overly theoretical answers.** Interviewers want to see that you've actually used PySpark. Include code examples and mention real scenarios where you applied each concept.
-- **Not mentioning the Spark UI.** When asked about debugging or optimization, always mention checking the Spark UI first — it shows you have practical experience, not just textbook knowledge.
-- **Saying "I always use UDFs for custom logic."** This signals you don't understand the performance implications. Always mention trying built-in functions first.
+- **Reciting definitions without an example.** Name the plan node you'd look for, a config's default, or a time you used it.
+- **Quoting pre-AQE rules.** "Always set shuffle partitions to 2–3× your cores" and "every join shuffles" are out of date. Say what AQE does, then when you'd still tune by hand.
+- **Not mentioning the Spark UI and `explain()`.** For any performance question, measuring first is the answer interviewers look for.
+- **Saying "I'd use a UDF".** Mention the built-in function first, then a SQL UDF or `pandas_udf` if there isn't one.
 
 ## Key Takeaways
 
-- Know the fundamentals cold: lazy evaluation, transformations vs actions, partitions, shuffles.
-- Be ready to write code: joins, window functions, groupBy, handling nulls.
-- Demonstrate optimization thinking: broadcast joins, caching, skew handling, Catalyst.
-- Reference the Spark UI as your debugging tool.
-- Every question maps to a lesson in this course — review the specific lesson for deeper understanding.
+- Know the core model cold: lazy evaluation, partitions, shuffles, stages, joins.
+- Spark 4 changed defaults that matter in interviews: ANSI mode on, Arrow-optimized Python UDFs (4.2), and AQE everywhere.
+- Know what Spark Connect removes (RDDs, `SparkContext`), because serverless platforms use it.
+- For scenarios, measure first (Spark UI, `explain()`, key counts), then fix the specific cause.
+- Every answer here links back to a lesson; reread that lesson for the depth behind it.
 
 ## Next Lesson
 
-For a quick-reference guide you can keep open during work, see **Lesson 29: Performance Tuning Cheat Sheet** — a one-page summary of every optimization technique covered in this course.
+For a one-page reference to keep open at work, see **Lesson 29: Performance Tuning Cheat Sheet**.

@@ -1,10 +1,10 @@
 ---
 title: "Catalyst Optimizer — How Spark Rewrites Your Queries"
-description: "Understand PySpark's Catalyst optimizer: predicate pushdown, column pruning, join reordering, and how to read query plans with explain()."
+description: "See PySpark's Catalyst optimizer at work in real Spark 4 explain() output: predicate pushdown, column and partition pruning, constant folding, what UDFs block, and how AQE re-plans at run time."
 order: 21
 module: "spark-internals"
 module_title: "Spark Internals"
-tags: ["pyspark", "catalyst", "optimizer", "explain", "query plan", "intermediate"]
+tags: ["pyspark", "catalyst", "optimizer", "explain", "query plan", "aqe", "intermediate"]
 prev_slug: "shuffles"
 next_slug: "repartition-vs-coalesce"
 ---
@@ -12,208 +12,337 @@ next_slug: "repartition-vs-coalesce"
 # Catalyst Optimizer — How Spark Rewrites Your Queries
 
 ## What You'll Learn
-- What the Catalyst optimizer does and why it matters
-- The four phases of query optimization
-- Key optimizations: predicate pushdown, column pruning, join reordering
-- How to read the output of `explain(True)`
-- Why UDFs and RDDs break Catalyst's optimizations
+- The four plans Catalyst produces, read from a real `explain(True)`
+- Predicate pushdown, column pruning, partition pruning and constant folding, each shown in a plan
+- What Catalyst does *not* do by default (join reordering)
+- Why UDFs and RDDs block the optimizer
+- How Adaptive Query Execution changes the plan while the query runs
 
 ## The Payoff Lesson
 
-This is the lesson where several things from earlier in the course click together:
+Several earlier promises come together here:
 
-- **Lesson 7** — we said "explicit schemas help Spark optimize." Now you'll see how.
-- **Lesson 17** — we said "UDFs are slow because they break the optimizer." Now you'll see why.
-- **Lesson 18** — we said "Spark waits so it can optimize." Now you'll see what it does with that time.
+- **Lesson 17**: UDFs are a black box to the optimizer. Here's the plan that proves it.
+- **Lesson 18**: Spark waits so it can optimize. Here's what it does with the wait.
+- **Lesson 20**: filters get pushed below shuffles. Here's the machinery.
 
 ## What Catalyst Does
 
-When you write a PySpark query (DataFrame API or SQL), you're writing a **logical description** of what you want. Catalyst's job is to find the most efficient **physical way** to execute it.
+A DataFrame query, or a SQL query, is a **description** of the result you want. Catalyst, Spark's query optimizer, turns that description into an efficient **physical plan**. Optimizations show up best on files, so we'll write our 10,000 employees to Parquet first, once as plain files and once partitioned by department:
 
 ```python
 from pyspark.sql import SparkSession
-from pyspark.sql.functions import col, avg
+from pyspark.sql.functions import col, lit, udf
 
 spark = SparkSession.builder.appName("Catalyst").getOrCreate()
 spark.sparkContext.setLogLevel("ERROR")
 
 data = [(i, f"dept_{i % 5}", i * 100, f"city_{i % 10}") for i in range(10000)]
-df = spark.createDataFrame(data, ["id", "department", "salary", "city"])
+source = spark.createDataFrame(data, ["id", "department", "salary", "city"])
+source.write.mode("overwrite").parquet("data/employees")
+source.write.mode("overwrite").partitionBy("department").parquet("data/employees_by_dept")
+
+df = spark.read.parquet("data/employees")
 ```
 
-## The Four Phases
+## The Four Plans
 
 ```python
-# Write a query
 result = df.select("id", "department", "salary", "city") \
     .filter(col("salary") > 50000) \
     .groupBy("department") \
     .avg("salary")
 
-# See all four phases
 result.explain(True)
 ```
 
-The output shows:
+### Expected Output
+```
+== Parsed Logical Plan ==
+'Aggregate ['department], ['department, unresolvedalias('avg(salary#7L))]
++- Filter (salary#7L > cast(50000 as bigint))
+   +- Project [id#5L, department#6, salary#7L, city#8]
+      +- Relation [id#5L,department#6,salary#7L,city#8] parquet
 
-### Phase 1: Parsed Logical Plan
-What you wrote, translated into Spark's internal representation. No optimization yet.
+== Analyzed Logical Plan ==
+department: string, avg(salary): double
+Aggregate [department#6], [department#6, avg(salary#7L) AS avg(salary)#15]
++- Filter (salary#7L > cast(50000 as bigint))
+   +- Project [id#5L, department#6, salary#7L, city#8]
+      +- Relation [id#5L,department#6,salary#7L,city#8] parquet
 
-### Phase 2: Analyzed Logical Plan
-Spark resolves column names, checks data types, and validates that everything exists. If you reference a column that doesn't exist, this is where the error comes from.
+== Optimized Logical Plan ==
+Aggregate [department#6], [department#6, avg(salary#7L) AS avg(salary)#15]
++- Project [department#6, salary#7L]
+   +- Filter (isnotnull(salary#7L) AND (salary#7L > 50000))
+      +- Relation [id#5L,department#6,salary#7L,city#8] parquet
 
-### Phase 3: Optimized Logical Plan
-**This is where the magic happens.** Catalyst applies optimization rules:
-
-### Phase 4: Physical Plan
-The actual execution strategy — which join algorithm to use, how to sort, which partitions to scan.
-
-## Key Optimizations
-
-### 1. Predicate Pushdown
-
-Catalyst pushes filters as close to the data source as possible:
-
-```python
-# You write this — filter AFTER select
-result = df.select("id", "department", "salary") \
-    .filter(col("salary") > 50000)
-
-# Catalyst rewrites it to — filter DURING scan
-# Equivalent to: scan only rows where salary > 50000, then select columns
-result.explain()
+== Physical Plan ==
+AdaptiveSparkPlan isFinalPlan=false
++- HashAggregate(keys=[department#6], functions=[avg(salary#7L)], output=[department#6, avg(salary)#15])
+   +- Exchange hashpartitioning(department#6, 200), ENSURE_REQUIREMENTS, [plan_id=53]
+      +- HashAggregate(keys=[department#6], functions=[partial_avg(salary#7L)], output=[department#6, sum#18, count#19L])
+         +- Filter (isnotnull(salary#7L) AND (salary#7L > 50000))
+            +- FileScan parquet [department#6,salary#7L] Batched: true, DataFilters: [isnotnull(salary#7L), (salary#7L > 50000)], Format: Parquet, Location: InMemoryFileIndex(1 paths)[file:/tmp/pyspark-run/g3/data/employees], PartitionFilters: [], PushedFilters: [IsNotNull(salary), GreaterThan(salary,50000)], ReadSchema: struct<department:string,salary:bigint>
 ```
 
-With file formats like Parquet, predicate pushdown means Spark can skip entire file blocks that don't contain matching rows. If your Parquet is partitioned by `department` and you filter `WHERE department = 'Engineering'`, Spark only reads the Engineering directory. It doesn't even open the other files.
+1. **Parsed Logical Plan**: your query as written. Names starting with `'` aren't resolved yet.
+2. **Analyzed Logical Plan**: every column is matched to the table and given a type (`salary#7L` is a `bigint`; the `L` marks a long). A misspelled column fails here, with an `UNRESOLVED_COLUMN` error.
+3. **Optimized Logical Plan**: Catalyst's rule-based rewrites. Compare it with the analyzed plan: the `Project` of four columns became a `Project` of two, *above* the filter, and the filter gained `isnotnull(salary)`.
+4. **Physical Plan**: how it will actually run. Spark chose a two-step hash aggregation around an `Exchange` (shuffle), and the whole thing sits inside `AdaptiveSparkPlan`, so it may still change at run time.
 
-### 2. Column Pruning
+## The Optimizations, in the Plan
 
-Catalyst only reads the columns you actually use:
+### 1. Predicate pushdown
 
-```python
-# You select 3 out of 4 columns
-result = df.select("id", "department", "salary")
-result.explain()
-```
+Look at the `FileScan parquet` line above. It lists `PushedFilters: [IsNotNull(salary), GreaterThan(salary,50000)]`. The filter has been handed to the Parquet reader itself. Parquet stores minimum and maximum values for each chunk of rows (a row group), so on large files the reader can skip whole chunks that can't match. Our small files have one row group each, so here the gain is tiny; on a multi-gigabyte table it can be most of the scan. The `Filter` above the scan stays as a safety net, because skipping works per chunk, not per row. (The `Location` part of each scan line shows where the files are on your machine, so yours will differ.)
 
-In the physical plan, you'll see the scan only reads `id`, `department`, and `salary` — not `city`. With Parquet's columnar format, this means Spark physically skips the city column's data blocks. On a table with 50 columns where you only need 3, this is a 94% reduction in I/O.
+### 2. Column pruning
 
-**This is why explicit schemas matter** (Lesson 7): when Spark knows the exact schema, it can prune columns at the storage level. With `inferSchema`, it may need to read more data to determine types.
+Same line: `ReadSchema: struct<department:string,salary:bigint>`. We asked for four columns, but only two are needed for the answer, so only two are read. Parquet stores each column separately, so the `id` and `city` data never leaves the disk. On a 50-column table where you use 3, that's most of the I/O gone.
 
-### 3. Constant Folding
+This doesn't depend on how you got the schema. Pruning works from the columns the query uses; an explicit schema (Lesson 7) helps for other reasons: it saves Spark an extra pass over the data to infer types, and it prevents wrong types.
 
-Catalyst evaluates constant expressions at planning time:
+### 3. Partition pruning
 
-```python
-# You write this
-df.filter(col("salary") > 365 * 24 * 100)
-
-# Catalyst replaces it with
-df.filter(col("salary") > 876000)
-```
-
-The multiplication happens once during planning, not for every row.
-
-### 4. Join Reordering
-
-When joining multiple tables, the order matters for performance. Catalyst can rearrange joins:
+When data is partitioned into folders (`department=dept_1/`, `department=dept_2/`, …), a filter on the partition column decides which folders are opened at all:
 
 ```python
-# You write: A join B join C
-# If B is tiny, Catalyst might rewrite it as: A join C join (broadcast B)
+by_dept = spark.read.parquet("data/employees_by_dept")
+by_dept.filter(col("department") == "dept_1").select("id", "salary").explain()
 ```
 
-### 5. Filter Pushdown Through Joins
+### Expected Output
+```
+== Physical Plan ==
+*(1) Project [id#20L, salary#21L]
++- *(1) ColumnarToRow
+   +- FileScan parquet [id#20L,salary#21L,department#23] Batched: true, DataFilters: [], Format: Parquet, Location: InMemoryFileIndex(1 paths)[file:/tmp/pyspark-run/g3/data/employees_by_dept], PartitionFilters: [isnotnull(department#23), (department#23 = dept_1)], PushedFilters: [], ReadSchema: struct<id:bigint,salary:bigint>
+```
+
+`PartitionFilters: [isnotnull(department#23), (department#23 = dept_1)]` means only the `department=dept_1` folder is listed and read. The other four are never opened.
+
+### 4. Constant folding
 
 ```python
-# You write: join first, then filter
-result = orders.join(customers, on="customer_id") \
-    .filter(col("city") == "Mumbai")
-
-# Catalyst rewrites: filter customers first, then join
-# This reduces the right side of the join before shuffling
-result.explain()
+df.filter(col("salary") > lit(365) * 24 * 100).explain()
 ```
 
-## What Breaks Catalyst
+### Expected Output
+```
+== Physical Plan ==
+*(1) Filter (isnotnull(salary#7L) AND (salary#7L > 876000))
++- *(1) ColumnarToRow
+   +- FileScan parquet [id#5L,department#6,salary#7L,city#8] Batched: true, DataFilters: [isnotnull(salary#7L), (salary#7L > 876000)], Format: Parquet, Location: InMemoryFileIndex(1 paths)[file:/tmp/pyspark-run/g3/data/employees], PartitionFilters: [], PushedFilters: [IsNotNull(salary), GreaterThan(salary,876000)], ReadSchema: struct<id:bigint,department:string,salary:bigint,city:string>
+```
+
+We wrote `lit(365) * 24 * 100`, a Spark expression, so Python didn't do the arithmetic. Catalyst computed it once at planning time: the plan says `salary#7L > 876000` and the pushed filter reads `GreaterThan(salary,876000)`. The same happens in SQL (`WHERE salary > 365 * 24 * 100`).
+
+### 5. Filter pushdown through joins
+
+```python
+customers = spark.createDataFrame(
+    [(1, "Asha", "Mumbai"), (2, "Ben", "Pune"), (3, "Chen", "Mumbai")],
+    ["customer_id", "name", "city"],
+)
+orders = spark.createDataFrame(
+    [(101, 1, 250.0), (102, 2, 80.0), (103, 3, 120.0), (104, 1, 60.0)],
+    ["order_id", "customer_id", "amount"],
+)
+
+orders.join(customers, on="customer_id") \
+    .filter(col("city") == "Mumbai") \
+    .explain()
+```
+
+### Expected Output
+```
+== Physical Plan ==
+AdaptiveSparkPlan isFinalPlan=false
++- Project [customer_id#29L, order_id#28L, amount#30, name#26, city#27]
+   +- SortMergeJoin [customer_id#29L], [customer_id#25L], Inner
+      :- Sort [customer_id#29L ASC NULLS FIRST], false, 0
+      :  +- Exchange hashpartitioning(customer_id#29L, 200), ENSURE_REQUIREMENTS, [plan_id=106]
+      :     +- Filter isnotnull(customer_id#29L)
+      :        +- Scan ExistingRDD[order_id#28L,customer_id#29L,amount#30]
+      +- Sort [customer_id#25L ASC NULLS FIRST], false, 0
+         +- Exchange hashpartitioning(customer_id#25L, 200), ENSURE_REQUIREMENTS, [plan_id=107]
+            +- Filter ((isnotnull(city#27) AND (city#27 = Mumbai)) AND isnotnull(customer_id#25L))
+               +- Scan ExistingRDD[customer_id#25L,name#26,city#27]
+```
+
+We filtered *after* the join; Catalyst moved `city = Mumbai` onto the customers side, below its `Exchange`, so fewer rows are shuffled. It also added `isnotnull(customer_id)` on both sides, because an inner join can never match a null key.
+
+### What Catalyst doesn't do by default: join reordering
+
+You may read that Catalyst "reorders your joins". Cost-based join reordering exists, but it's **off by default** and needs table statistics collected with `ANALYZE TABLE ... COMPUTE STATISTICS`:
+
+```python
+print("CBO:", spark.conf.get("spark.sql.cbo.enabled"))
+print("Join reorder:", spark.conf.get("spark.sql.cbo.joinReorder.enabled"))
+```
+
+### Expected Output
+```
+CBO: false
+Join reorder: false
+```
+
+So with default settings, Spark keeps the join order you wrote. (One rule-based exception: in a chain of inner joins, a join that has no join condition is moved later so it doesn't turn into a cross join early.) What it does decide is the *strategy* for each join (broadcast or sort-merge), and AQE can revise that at run time. Joining the biggest tables last, after filters have shrunk the others, is still your job.
+
+## What Blocks Catalyst
 
 ### Python UDFs
 
 ```python
-from pyspark.sql.functions import udf
-from pyspark.sql.types import BooleanType
-
-@udf(returnType=BooleanType())
+@udf("boolean")
 def is_high_salary(salary):
-    return salary > 50000
+    return salary is not None and salary > 50000
 
-# Catalyst CANNOT push this filter down to the data source
-# Catalyst CANNOT see inside the UDF to optimize it
-result = df.filter(is_high_salary(col("salary")))
-result.explain()
+df.filter(is_high_salary(col("salary"))).select("id", "salary").explain()
 ```
 
-When you use a UDF in a filter, Catalyst can't push it down to the Parquet reader because it doesn't know what the UDF does. It has to read ALL the data, send it to Python, run the UDF, and then filter. Compare this to `col("salary") > 50000`, which Catalyst pushes all the way down to the file reader.
-
-**This is the #1 reason UDFs are slow** — not just the JVM-to-Python overhead, but the loss of all Catalyst optimizations.
-
-### RDDs
-
-If you convert a DataFrame to an RDD (`.rdd`), Catalyst can no longer optimize it. DataFrames have schema information that Catalyst uses. RDDs don't.
-
-```python
-# Catalyst optimizes this
-df.filter(col("salary") > 50000).select("id", "salary")
-
-# Catalyst CANNOT optimize this
-df.rdd.filter(lambda row: row.salary > 50000).map(lambda row: (row.id, row.salary))
-```
-
-Always prefer DataFrame API over RDD API unless you have a very specific reason.
-
-## Reading explain() Output Like a Pro
-
-```python
-result = df.filter(col("salary") > 50000) \
-    .select("id", "department", "salary") \
-    .groupBy("department") \
-    .avg("salary")
-
-result.explain()
-```
-
-Read from bottom to top:
-
+### Expected Output
 ```
 == Physical Plan ==
-*(2) HashAggregate(keys=[department], functions=[avg(salary)])
-+- Exchange hashpartitioning(department, 200)     ← SHUFFLE (stage boundary)
-   +- *(1) HashAggregate(keys=[department], functions=[partial_avg(salary)])
-      +- *(1) Filter (salary > 50000)              ← Filter pushed down
-         +- *(1) Scan ExistingRDD[id, department, salary]  ← Only 3 columns read
+*(1) Project [id#5L, salary#7L]
++- *(1) Filter pythonUDF0#32: boolean
+   +- ArrowEvalPython [is_high_salary(salary#7L)#31], [pythonUDF0#32], 101
+      +- FileScan parquet [id#5L,salary#7L] Batched: true, DataFilters: [], Format: Parquet, Location: InMemoryFileIndex(1 paths)[file:/tmp/pyspark-run/g3/data/employees], PartitionFilters: [], PushedFilters: [], ReadSchema: struct<id:bigint,salary:bigint>
 ```
 
-Key things to notice:
-- `Exchange` = shuffle. This is the stage boundary.
-- `Filter` is pushed below the aggregation — filter first, aggregate less data.
-- `Scan` only reads `id`, `department`, `salary` — column pruning removed `city`.
-- `partial_avg` in Stage 1 means Spark computes partial averages per partition before shuffling (combines data locally first to reduce shuffle size).
+`PushedFilters: []`. Catalyst can't translate Python code into a Parquet filter, so every row is read, sent through `ArrowEvalPython` to Python, and only then filtered. Column pruning still works (only `id` and `salary` are read), because Spark knows which columns the UDF receives. Compare `PushedFilters` in the first plan of this lesson, from the same condition written as `col("salary") > 50000`.
+
+### RDD code
+
+`df.rdd` turns a DataFrame into an RDD of Python `Row` objects. From that point on Spark sees only opaque Python functions:
+
+```python
+high = df.rdd.filter(lambda row: row.salary > 50000).map(lambda row: (row.id, row.salary))
+print(high.take(2))
+```
+
+### Expected Output
+```
+[(2048, 204800), (2049, 204900)]
+```
+
+The answer is right, but there was no pushdown, no pruning, and every row was converted into a Python object. Prefer the DataFrame API unless you truly need RDDs (and on Spark Connect or Databricks serverless, RDDs aren't available at all).
+
+## Catalyst Plus AQE: Planning Twice
+
+Catalyst plans before anything runs, using estimates. **Adaptive Query Execution**, on by default since Spark 3.2, re-plans after each shuffle stage using real sizes ([performance tuning guide](https://spark.apache.org/docs/latest/sql-performance-tuning.html)). It does three main things:
+
+- **Coalesces shuffle partitions**: merges the 200 planned partitions down to what the data needs (Lesson 19)
+- **Switches join strategy**: turns a sort-merge join into a broadcast join when one side turns out smaller than the broadcast threshold
+- **Splits skewed partitions** in sort-merge joins (Lesson 26)
+
+You see this in the plan after an action:
+
+```python
+result.collect()
+result.explain()
+```
+
+### Expected Output
+```
+== Physical Plan ==
+AdaptiveSparkPlan isFinalPlan=true
++- == Final Plan ==
+   ResultQueryStage 1
+   +- *(2) HashAggregate(keys=[department#6], functions=[avg(salary#7L)])
+      +- AQEShuffleRead coalesced
+         +- ShuffleQueryStage 0
+            +- Exchange hashpartitioning(department#6, 200), ENSURE_REQUIREMENTS, [plan_id=154]
+               +- *(1) HashAggregate(keys=[department#6], functions=[partial_avg(salary#7L)])
+                  +- *(1) Filter (isnotnull(salary#7L) AND (salary#7L > 50000))
+                     +- *(1) ColumnarToRow
+                        +- FileScan parquet [department#6,salary#7L] Batched: true, DataFilters: [isnotnull(salary#7L), (salary#7L > 50000)], Format: Parquet, Location: InMemoryFileIndex(1 paths)[file:/tmp/pyspark-run/g3/data/employees], PartitionFilters: [], PushedFilters: [IsNotNull(salary), GreaterThan(salary,50000)], ReadSchema: struct<department:string,salary:bigint>
++- == Initial Plan ==
+   HashAggregate(keys=[department#6], functions=[avg(salary#7L)])
+   +- Exchange hashpartitioning(department#6, 200), ENSURE_REQUIREMENTS, [plan_id=53]
+      +- HashAggregate(keys=[department#6], functions=[partial_avg(salary#7L)])
+         +- Filter (isnotnull(salary#7L) AND (salary#7L > 50000))
+            +- FileScan parquet [department#6,salary#7L] Batched: true, DataFilters: [isnotnull(salary#7L), (salary#7L > 50000)], Format: Parquet, Location: InMemoryFileIndex(1 paths)[file:/tmp/pyspark-run/g3/data/employees], PartitionFilters: [], PushedFilters: [IsNotNull(salary), GreaterThan(salary,50000)], ReadSchema: struct<department:string,salary:bigint>
+```
+
+`AQEShuffleRead coalesced` is AQE at work. The `*(1)`, `*(2)` prefixes are **whole-stage code generation**: Spark compiled those operators into one tight Java function per stage instead of passing rows from operator to operator.
 
 ## Common Mistakes
 
-- **Assuming your query runs exactly as written.** It doesn't. Catalyst rewrites it, often significantly. Use `explain()` to see what actually runs.
-- **Manually optimizing what Catalyst already handles.** You don't need to manually reorder `filter` before `select` — Catalyst does predicate pushdown automatically. Focus your optimization effort on things Catalyst can't fix: choosing the right join type, partitioning your data well, and avoiding UDFs.
-- **Using UDFs for logic that built-in functions can handle.** Every UDF is a black box to Catalyst. `col("salary") > 50000` gets pushed down to the data source. `is_high_salary_udf(col("salary"))` cannot be.
+- **Assuming your query runs as written.** Catalyst rewrites it. `explain()` shows what actually runs.
+- **Micro-optimizing what Catalyst already does.** You don't need to move filters before selects by hand. Spend the effort where Catalyst can't help: data layout (partitioning, file sizes), join choices, and avoiding UDFs.
+- **Hiding conditions in UDFs.** `col("salary") > 50000` is pushed into the file reader; `is_high_salary(col("salary"))` is not.
+- **Expecting automatic join reordering.** It's off by default; write joins in a sensible order.
+
+## Practice
+
+**1.** Read `data/employees`, keep `city == "city_3"`, and select `id` and `salary`. Find the pushed filter and the read schema in the plan.
+
+<details><summary>Show answer</summary>
+
+```python
+df.filter(col("city") == "city_3").select("id", "salary").explain()
+```
+
+```
+== Physical Plan ==
+*(1) Project [id#5L, salary#7L]
++- *(1) Filter (isnotnull(city#8) AND (city#8 = city_3))
+   +- *(1) ColumnarToRow
+      +- FileScan parquet [id#5L,salary#7L,city#8] Batched: true, DataFilters: [isnotnull(city#8), (city#8 = city_3)], Format: Parquet, Location: InMemoryFileIndex(1 paths)[file:/tmp/pyspark-run/g3/data/employees], PartitionFilters: [], PushedFilters: [IsNotNull(city), EqualTo(city,city_3)], ReadSchema: struct<id:bigint,salary:bigint,city:string>
+```
+
+`PushedFilters: [IsNotNull(city), EqualTo(city,city_3)]` and `ReadSchema: struct<id:bigint,salary:bigint,city:string>`. `city` is read because the filter needs it, even though it isn't in the output.
+
+</details>
+
+**2.** On `data/employees_by_dept`, filter to departments `dept_1` and `dept_2` with `isin`. Is it a partition filter or a pushed filter?
+
+<details><summary>Show answer</summary>
+
+```python
+by_dept.filter(col("department").isin("dept_1", "dept_2")).select("id").explain()
+```
+
+```
+== Physical Plan ==
+*(1) Project [id#20L]
++- *(1) ColumnarToRow
+   +- FileScan parquet [id#20L,department#23] Batched: true, DataFilters: [], Format: Parquet, Location: InMemoryFileIndex(1 paths)[file:/tmp/pyspark-run/g3/data/employees_by_dept], PartitionFilters: [department#23 IN (dept_1,dept_2)], PushedFilters: [], ReadSchema: struct<id:bigint>
+```
+
+A partition filter: `department` is the folder column, so Spark opens only two of the five folders.
+
+</details>
+
+**3.** Rewrite the UDF filter from this lesson with a built-in expression and confirm the filter is pushed down again.
+
+<details><summary>Show answer</summary>
+
+```python
+df.filter(col("salary").isNotNull() & (col("salary") > 50000)).select("id", "salary").explain()
+```
+
+```
+== Physical Plan ==
+*(1) Filter (isnotnull(salary#7L) AND (salary#7L > 50000))
++- *(1) ColumnarToRow
+   +- FileScan parquet [id#5L,salary#7L] Batched: true, DataFilters: [isnotnull(salary#7L), (salary#7L > 50000)], Format: Parquet, Location: InMemoryFileIndex(1 paths)[file:/tmp/pyspark-run/g3/data/employees], PartitionFilters: [], PushedFilters: [IsNotNull(salary), GreaterThan(salary,50000)], ReadSchema: struct<id:bigint,salary:bigint>
+```
+
+`PushedFilters: [IsNotNull(salary), GreaterThan(salary,50000)]`, and no `ArrowEvalPython` step.
+
+</details>
 
 ## Key Takeaways
 
-- Catalyst transforms your logical query into an optimized physical plan through four phases.
-- Key optimizations: predicate pushdown (filter early), column pruning (read less), join reordering (join smart), constant folding (compute once).
-- UDFs break Catalyst because it can't see inside them — this is a bigger performance hit than the JVM-to-Python overhead alone.
-- Use `explain(True)` to see all four optimization phases; use `explain()` for just the physical plan.
-- Read physical plans from bottom to top. Look for `Exchange` (shuffles) and verify filters are pushed close to the scan.
-- Don't manually micro-optimize what Catalyst already handles — focus on the things it can't fix.
+- Catalyst builds four plans: parsed, analyzed, optimized and physical. `explain(True)` shows them all.
+- In file scans, look for `PushedFilters` (predicate pushdown), `ReadSchema` (column pruning) and `PartitionFilters` (partition pruning).
+- Cost-based join reordering is off by default; Spark picks join *strategies*, not join *order*.
+- Python UDFs and RDD code block pushdown, because Catalyst can't see inside Python.
+- AQE re-plans at run time: it coalesces partitions, switches joins to broadcast, and splits skew.
 
 ## Next Lesson
 
-We've mentioned `repartition` and `coalesce` several times. In **Lesson 22: Repartition vs Coalesce**, we'll finally explain the difference, when to use each, and common patterns for controlling partition count.
+We've used `repartition` and `coalesce` a few times. In **Lesson 22: Repartition vs Coalesce**, we'll compare them properly and look at the modern ways to control output file sizes.

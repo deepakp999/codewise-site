@@ -1,6 +1,6 @@
 ---
 title: "Selecting, Filtering, and Sorting Rows in PySpark"
-description: "Master the core PySpark operations: select columns, filter rows with conditions, and sort results. Includes side-by-side pandas comparisons."
+description: "Master the core PySpark operations: select columns, filter rows with conditions, and sort results, with real output for every step."
 order: 8
 module: "dataframes-deep-dive"
 module_title: "DataFrames Deep Dive"
@@ -90,17 +90,17 @@ df.select("name", "salary", (col("salary") / 12).alias("monthly_salary")).show()
 
 ### Expected Output
 ```
-+-------+------+--------------+
-|   name|salary|monthly_salary|
-+-------+------+--------------+
-|  Alice|120000|       10000.0|
-|    Bob| 95000|  7916.666...|
-|Charlie|130000| 10833.333...|
-|  Diana| 88000|  7333.333...|
-|    Eve| 92000|  7666.666...|
-|  Frank|145000| 12083.333...|
-|  Grace| 97000|  8083.333...|
-+-------+------+--------------+
++-------+------+------------------+
+|   name|salary|    monthly_salary|
++-------+------+------------------+
+|  Alice|120000|           10000.0|
+|    Bob| 95000| 7916.666666666667|
+|Charlie|130000|10833.333333333334|
+|  Diana| 88000| 7333.333333333333|
+|    Eve| 92000| 7666.666666666667|
+|  Frank|145000|12083.333333333334|
+|  Grace| 97000| 8083.333333333333|
++-------+------+------------------+
 ```
 
 ### Select all columns except one
@@ -176,20 +176,34 @@ df.filter(
 
 ### Expected Output
 ```
-+-----+----------+-----+---+
++-----+----------+------+---+
 | name|department|salary|age|
-+-----+----------+-----+---+
-|  Bob| Marketing|95000| 25|
-|Diana|     Sales|88000| 28|
-|  Eve| Marketing|92000| 32|
-|Grace|     Sales|97000| 29|
-+-----+----------+-----+---+
++-----+----------+------+---+
+|  Bob| Marketing| 95000| 25|
+|Diana|     Sales| 88000| 28|
+|  Eve| Marketing| 92000| 32|
+|Grace|     Sales| 97000| 29|
++-----+----------+------+---+
 ```
 
 ```python
 # NOT — use ~
 df.filter(~(col("department") == "Engineering")).show()
 ```
+
+### Expected Output
+```
++-----+----------+------+---+
+| name|department|salary|age|
++-----+----------+------+---+
+|  Bob| Marketing| 95000| 25|
+|Diana|     Sales| 88000| 28|
+|  Eve| Marketing| 92000| 32|
+|Grace|     Sales| 97000| 29|
++-----+----------+------+---+
+```
+
+For a simple "not equal" you can also write `col("department") != "Engineering"`.
 
 ### Using isin() for multiple values
 
@@ -209,23 +223,48 @@ df.filter(col("name").startswith("C")).show()
 # Names that contain a substring
 df.filter(col("name").contains("li")).show()
 
-# Pattern matching with like (SQL-style wildcards)
+# Pattern matching with like (SQL-style wildcards: % = any characters)
 df.filter(col("name").like("%a%")).show()
 ```
+
+### Expected Output
+```
++-------+-----------+------+---+
+|   name| department|salary|age|
++-------+-----------+------+---+
+|Charlie|Engineering|130000| 35|
++-------+-----------+------+---+
+
++-------+-----------+------+---+
+|   name| department|salary|age|
++-------+-----------+------+---+
+|  Alice|Engineering|120000| 30|
+|Charlie|Engineering|130000| 35|
++-------+-----------+------+---+
+
++-------+-----------+------+---+
+|   name| department|salary|age|
++-------+-----------+------+---+
+|Charlie|Engineering|130000| 35|
+|  Diana|      Sales| 88000| 28|
+|  Frank|Engineering|145000| 40|
+|  Grace|      Sales| 97000| 29|
++-------+-----------+------+---+
+```
+
+String matching is case-sensitive: `like("%a%")` finds Charlie, Diana, Frank and Grace but not Alice, whose only "a" is a capital. Use `col("name").ilike("%a%")` for a case-insensitive match.
 
 ## Sorting Results
 
 ### Sort by one column
 
 ```python
-# Ascending (default)
-df.orderBy("salary").show()
-
-# Descending
+# Ascending is the default: df.orderBy("salary")
+# Descending:
 df.orderBy(col("salary").desc()).show()
 ```
 
-### Expected Output (Descending)
+### Expected Output
 ```
 +-------+-----------+------+---+
 |   name| department|salary|age|
@@ -306,6 +345,76 @@ This reads naturally: "take the DataFrame, keep only engineers, pick name and sa
 - Use `isin()` instead of chaining multiple OR conditions.
 - Operations chain naturally: `df.filter(...).select(...).orderBy(...)`.
 - Sorting triggers a shuffle — don't sort unless you need to.
+
+## Practice
+
+These use the `df` of seven employees from the setup block.
+
+**1. Show the name and age of everyone aged 30 or over, oldest first.**
+
+<details><summary>Show answer</summary>
+
+```python
+df.filter(col("age") >= 30).select("name", "age").orderBy(col("age").desc()).show()
+```
+
+```
++-------+---+
+|   name|age|
++-------+---+
+|  Frank| 40|
+|Charlie| 35|
+|    Eve| 32|
+|  Alice| 30|
++-------+---+
+```
+
+</details>
+
+**2. Show the Sales and Marketing employees who earn more than 93,000, using `isin()`.**
+
+<details><summary>Show answer</summary>
+
+```python
+df.filter(
+    col("department").isin("Sales", "Marketing") & (col("salary") > 93000)
+).show()
+```
+
+```
++-----+----------+------+---+
+| name|department|salary|age|
++-----+----------+------+---+
+|  Bob| Marketing| 95000| 25|
+|Grace|     Sales| 97000| 29|
++-----+----------+------+---+
+```
+
+</details>
+
+**3. Show name, department and salary for everyone whose name contains an "e" (any case), sorted by department and then by salary, highest first.**
+
+<details><summary>Show answer</summary>
+
+```python
+(df.filter(col("name").ilike("%e%"))
+   .select("name", "department", "salary")
+   .orderBy("department", col("salary").desc())
+   .show())
+```
+
+```
++-------+-----------+------+
+|   name| department|salary|
++-------+-----------+------+
+|Charlie|Engineering|130000|
+|  Alice|Engineering|120000|
+|    Eve|  Marketing| 92000|
+|  Grace|      Sales| 97000|
++-------+-----------+------+
+```
+
+</details>
 
 ## Next Lesson
 
