@@ -6,7 +6,7 @@ module: "shaping-results"
 module_title: "Shaping Results"
 tags: ["sql", "beginner", "group by", "having", "aggregation"]
 prev_slug: "aggregate-functions"
-next_slug: null
+next_slug: "inner-joins"
 ---
 
 # GROUP BY and HAVING — Summaries per Group
@@ -254,4 +254,4 @@ Unlike comparisons, `GROUP BY` puts all `NULL`s into one group. In a report, lab
 
 ## Next Lesson
 
-Module 2 is complete. You can filter, sort, calculate, label, and summarize data from one table. But our product totals still show IDs instead of names, and we still can't tell which customer never ordered. **Module 3: Joins** is coming next and fixes both, starting with **Inner Joins**: how to combine tables row by row, correctly.
+Module 2 is complete. You can filter, sort, calculate, label, and summarize data from one table. But our product totals still show IDs instead of names, and we still can't tell which customer never ordered. **Module 3: Joins** fixes both, starting with **Lesson 12: Inner Joins**: how to combine tables row by row, correctly.
