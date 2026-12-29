@@ -1,0 +1,22 @@
+{
+  "id": "databases",
+  "title": "How Databases Work, and How to Choose One",
+  "description": "See what happens inside a database when it stores, finds, and protects your data, then learn to pick the right one for a job.",
+  "author": {
+    "name": "Codewise team",
+    "type": "Organization"
+  },
+  "modules": [
+    {
+      "id": "why-databases-exist",
+      "title": "Why Databases Exist",
+      "lessons": [
+        {
+          "slug": "what-a-database-does",
+          "title": "What a Database Does That a File Can't",
+          "file": "01-what-a-database-does.md"
+        }
+      ]
+    }
+  ]
+}
