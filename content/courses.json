@@ -43,5 +43,14 @@
     "href": "/sql",
     "lessonCount": 16,
     "tags": ["sql", "database", "beginner"]
+  },
+  {
+    "id": "databases",
+    "title": "How Databases Work, and How to Choose One",
+    "description": "See what happens inside a database when it stores, finds, and protects your data, then learn to pick the right one for a job.",
+    "status": "active",
+    "href": "/databases",
+    "lessonCount": 1,
+    "tags": ["databases", "data-engineering", "beginner"]
   }
 ]
