@@ -8,5 +8,8 @@
     "directory": "./out",
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "404-page"
-  }
+  },
+  // Branch builds run `npx wrangler preview`, which needs this block. Empty is enough: this site
+  // has no bindings, and assets stay at the top level. Production deploys from main are unchanged.
+  "previews": {}
 }
