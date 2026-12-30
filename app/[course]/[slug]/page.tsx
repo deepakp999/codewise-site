@@ -117,7 +117,7 @@ export default async function LessonPage({ params }: LessonPageProps) {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbs) }}
       />
       {/* Article content */}
-      <article className="lesson-article" data-pagefind-body>
+      <article className="lesson-article" data-course={course} data-pagefind-body>
         {/* Lesson header */}
         <header className="lesson-header">
           <div className="lesson-header__breadcrumb">
