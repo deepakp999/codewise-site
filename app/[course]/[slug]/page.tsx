@@ -11,6 +11,7 @@ import {
 } from "@/lib/courses";
 import { parseLesson } from "@/lib/markdown";
 import { lessonJsonLd, breadcrumbJsonLd } from "@/lib/seo";
+import { shareMeta } from "@/lib/share";
 import Prose from "@/components/Content/Prose";
 import TableOfContents from "@/components/Lesson/TableOfContents";
 import LessonNav from "@/components/Lesson/LessonNav";
@@ -52,12 +53,14 @@ export async function generateMetadata({
     alternates: {
       canonical: `/${course}/${slug}`,
     },
-    openGraph: {
+    ...shareMeta({
       title: frontmatter.title,
       description: frontmatter.description,
+      path: `/${course}/${slug}`,
       type: "article",
-      url: `/${course}/${slug}`,
-    },
+      courseId: course,
+      alt: `${meta.title}. A free course on CodewiseX.`,
+    }),
   };
 }
 

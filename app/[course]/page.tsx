@@ -7,6 +7,7 @@ import {
   getCourseMeta,
 } from "@/lib/courses";
 import { courseJsonLd, breadcrumbJsonLd } from "@/lib/seo";
+import { shareMeta } from "@/lib/share";
 
 // ─── Static Params ──────────────────────────────────
 
@@ -31,12 +32,14 @@ export async function generateMetadata({
     alternates: {
       canonical: `/${course}`,
     },
-    openGraph: {
+    ...shareMeta({
       title: info.title,
       description: info.description,
+      path: `/${course}`,
       type: "website",
-      url: `/${course}`,
-    },
+      courseId: course,
+      alt: `${info.title}. A free course on CodewiseX.`,
+    }),
   };
 }
 
