@@ -28,6 +28,7 @@ export async function generateMetadata({
   return {
     title: `${info.title} — CodewiseX`,
     description: info.description,
+    robots: info.status === "unlisted" ? { index: false, follow: true } : undefined,
     alternates: {
       canonical: `/${course}`,
     },
@@ -50,7 +51,7 @@ export default async function CourseLandingPage({ params }: CoursePageProps) {
   const { course } = await params;
 
   const info = getCourse(course);
-  if (!info || info.status !== "active") notFound();
+  if (!info || info.status === "coming-soon") notFound();
 
   const meta = getCourseMeta(course);
   const totalLessons = meta.modules.reduce(
@@ -69,7 +70,7 @@ export default async function CourseLandingPage({ params }: CoursePageProps) {
   ]);
 
   return (
-    <main className="course-landing" data-pagefind-body>
+    <main className="course-landing" data-pagefind-body={info.status === "active" ? true : undefined}>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}

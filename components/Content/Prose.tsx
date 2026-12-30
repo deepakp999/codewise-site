@@ -44,7 +44,9 @@ export default function Prose({ html }: ProseProps) {
       // Language label
       const langLabel = document.createElement("span");
       langLabel.className = "code-lang";
-      langLabel.textContent = lang.toUpperCase();
+      // A wrapper can name its block in plain words, e.g. <div class="cw-prompt" data-cw-label="Copy this">
+      langLabel.textContent =
+        pre.closest("[data-cw-label]")?.getAttribute("data-cw-label") ?? lang.toUpperCase();
       header.appendChild(langLabel);
 
       // Copy button

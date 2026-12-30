@@ -1,0 +1,48 @@
+{
+  "id": "ai-at-work",
+  "title": "AI at Work, from Zero",
+  "description": "Start using AI in your own field, even if you've never tried it. Short lessons with a free tool, one step at a time, where you learn to ask clearly, check the answer and keep private things private.",
+  "author": {
+    "name": "Codewise team",
+    "type": "Organization"
+  },
+  "lastReviewed": "2026-12-30",
+  "modules": [
+    {
+      "id": "first-steps",
+      "title": "First Steps",
+      "lessons": [
+        {
+          "slug": "your-first-fifteen-minutes",
+          "title": "Your First Fifteen Minutes",
+          "file": "01-your-first-fifteen-minutes.md"
+        },
+        {
+          "slug": "say-what-you-want",
+          "title": "Say What You Want",
+          "file": "02-say-what-you-want.md"
+        },
+        {
+          "slug": "sure-and-still-wrong",
+          "title": "It Can Be Sure and Still Be Wrong",
+          "file": "03-sure-and-still-wrong.md"
+        },
+        {
+          "slug": "why-it-does-that",
+          "title": "Why It Does That",
+          "file": "04-why-it-does-that.md"
+        },
+        {
+          "slug": "what-never-to-paste",
+          "title": "What Never to Paste",
+          "file": "05-what-never-to-paste.md"
+        },
+        {
+          "slug": "when-youre-stuck",
+          "title": "When You're Stuck",
+          "file": "06-when-youre-stuck.md"
+        }
+      ]
+    }
+  ]
+}
