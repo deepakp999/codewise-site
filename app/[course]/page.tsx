@@ -28,8 +28,6 @@ export async function generateMetadata({
   return {
     title: `${info.title} — CodewiseX`,
     description: info.description,
-    // Set the key only when needed: an explicit undefined would clear the site-wide robots tags.
-    ...(info.status === "unlisted" && { robots: { index: false, follow: true } }),
     alternates: {
       canonical: `/${course}`,
     },
@@ -52,7 +50,7 @@ export default async function CourseLandingPage({ params }: CoursePageProps) {
   const { course } = await params;
 
   const info = getCourse(course);
-  if (!info || info.status === "coming-soon") notFound();
+  if (!info || info.status !== "active") notFound();
 
   const meta = getCourseMeta(course);
   const totalLessons = meta.modules.reduce(
@@ -71,7 +69,7 @@ export default async function CourseLandingPage({ params }: CoursePageProps) {
   ]);
 
   return (
-    <main className="course-landing" data-pagefind-body={info.status === "active" ? true : undefined}>
+    <main className="course-landing" data-pagefind-body>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}

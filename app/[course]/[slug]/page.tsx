@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 import {
   getAllCourseIds,
   getAllLessonSlugs,
-  getCourse,
   getLessonMarkdown,
   getLessonNav,
   getCourseMeta,
@@ -50,8 +49,6 @@ export async function generateMetadata({
     title: `${frontmatter.title} — ${meta.title}`,
     description: frontmatter.description,
     keywords: frontmatter.tags,
-    // Set the key only when needed: an explicit undefined would clear the site-wide robots tags.
-    ...(getCourse(course)?.status === "unlisted" && { robots: { index: false, follow: true } }),
     alternates: {
       canonical: `/${course}/${slug}`,
     },
@@ -117,11 +114,7 @@ export default async function LessonPage({ params }: LessonPageProps) {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbs) }}
       />
       {/* Article content */}
-      <article
-        className="lesson-article"
-        data-course={course}
-        data-pagefind-body={getCourse(course)?.status === "active" ? true : undefined}
-      >
+      <article className="lesson-article" data-course={course} data-pagefind-body>
         {/* Lesson header */}
         <header className="lesson-header">
           <div className="lesson-header__breadcrumb">

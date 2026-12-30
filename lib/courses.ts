@@ -9,11 +9,7 @@ export interface CourseInfo {
   id: string;
   title: string;
   description: string;
-  /**
-   * "active" is listed everywhere. "unlisted" builds the pages, so they open from a direct link,
-   * but keeps them off the home page, the sitemap, site search and search engines.
-   */
-  status: "active" | "coming-soon" | "unlisted";
+  status: "active" | "coming-soon";
   href: string;
   lessonCount: number;
   tags: string[];
@@ -140,11 +136,11 @@ export function getAllLessonSlugs(courseId: string): string[] {
 }
 
 /**
- * Get all course IDs that have pages to build: listed courses and unlisted ones.
+ * Get all course IDs that have content directories.
  */
 export function getAllCourseIds(): string[] {
   return getAllCourses()
-    .filter((c) => c.status === "active" || c.status === "unlisted")
+    .filter((c) => c.status === "active")
     .map((c) => c.id);
 }
 

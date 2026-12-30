@@ -49,7 +49,7 @@ def main():
     with open(os.path.join(CONTENT, "courses.json"), encoding="utf-8") as f:
         courses = json.load(f)
     for course in courses:
-        if course.get("status") not in ("active", "unlisted"):
+        if course.get("status") != "active":
             continue
         cid = course["id"]
         meta_path = os.path.join(CONTENT, cid, "_meta.json")
