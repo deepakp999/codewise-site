@@ -27,7 +27,7 @@ export async function generateMetadata({
   if (!info) return { title: "Not Found" };
 
   return {
-    title: `${info.title} — CodewiseX`,
+    title: info.title, // the layout adds "| CodewiseX"
     description: info.description,
     alternates: {
       canonical: `/${course}`,
