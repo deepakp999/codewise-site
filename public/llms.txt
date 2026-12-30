@@ -22,6 +22,11 @@ CodewiseX is an educational platform offering free technical courses with clear 
 - Topics: AI strategy, governance, risk, talent, ROI, change management, agentic AI, executive AI literacy
 - Lessons: 26
 
+### AI at Work, from Zero
+- URL: https://codewise.lumivoxx.com/ai-at-work
+- Topics: first steps with AI, clear prompts, checking AI answers, hallucinations, privacy, reading long documents, tables, reports, research, portfolio
+- Lessons: 12
+
 ## Key Pages
 - Homepage: https://codewise.lumivoxx.com
 - About: https://codewise.lumivoxx.com/about
