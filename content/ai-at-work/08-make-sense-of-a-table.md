@@ -85,13 +85,13 @@ Do at least one sum from every answer yourself. Then open the key.
 <details class="cw-key"><summary>Open the answer key</summary>
 
 1. **260 cups and ₹3,882**, adding the figures as they're written.
-2. **Thursday doesn't match.** 45 × 15 = 675, and the table says 657. The last two digits were probably swapped. At ₹15 a cup, 260 cups should bring in ₹3,900, which is ₹18 more than the table.
+2. **Thursday doesn't match.** 45 × 15 = 675, and the table says 657. The last two digits were probably swapped. And 657 can't be divided evenly by 15, so it can't be right for full-price cups. At ₹15 a cup, 260 cups should bring in ₹3,900, which is ₹18 more than the table.
 3. **Friday, 13%.** 9 ÷ (60 + 9) = 0.13. Wednesday is next with 10.5%. Saturday can't be judged.
 4. **4.8 cups**, counting five days: 24 ÷ 5. If you got 4, Saturday was counted as zero. An empty box doesn't mean zero. It means that nobody wrote it down.
 
 </details>
 
-Two things here catch people all the time: **a mistyped figure** and **an empty box treated as zero**. AI can make the second one, and so can a spreadsheet, and so can you.
+Two things here catch people all the time: **a mistyped figure** and **an empty box treated as zero**. AI can make the second one. So can a spreadsheet, if someone tells it to divide by six, and so can you.
 
 ## Step 4. Ask What It Can't Know (3 minutes)
 
@@ -115,11 +115,11 @@ Before you hand on a number, ask:
 
 ## Why It Worked
 
-In lesson 4 you saw that an AI writes what is likely. For "45 × 15 =", the likely answer is usually the right one, but likely isn't the same as calculated. Some AI chats run a real calculation in the background, and some don't, and you can't always tell. **Asking for the working** solves this for both. You can see each step, and a wrong step is easy to spot.
+In lesson 4 you saw that an AI writes what is likely. For "45 × 15 =", the likely answer is usually the right one, but likely isn't the same as calculated. Some AI chats run a real calculation in the background, and some don't, and you can't always tell. **Asking for the working** helps with both, because you can see each step and check it with your calculator.
 
 It also shows you the choices hidden in the answer. "Waste per day" sounds like one number. It's 4 or 4.8, and the difference is a decision about Saturday that somebody has to make. That somebody should be you.
 
-What to do about Thursday? Don't quietly correct it. You don't know whether the money or the cup count is wrong. Write "Thursday's money looks ₹18 too low, please check" and ask the person who filled in the table.
+What to do about Thursday? Don't quietly correct it. It was probably typed for ₹675, but you weren't there, and somebody may have given wrong change. Write "Thursday's money looks ₹18 too low, please check" and ask the person who filled in the table.
 
 ## Practice
 
@@ -133,13 +133,13 @@ Use the same table. Work these out without the AI, then compare.
 
 1. **It says nothing about Sunday.** The one weekend day in it, Saturday, was the weakest of the six. That's a reason to be careful, and one Saturday is not enough to prove anything.
 2. **Both.** Friday had the most sales and the most waste, and also the biggest share of waste. "Best" and "worst" need a measure: best at what?
-3. **You can't say.** ₹3,900 minus ₹1,300 is ₹2,600, but tea, sugar, cups and gas aren't in the table. ₹2,600 is what's left after milk.
+3. **You can't say.** ₹3,900 minus ₹1,300 is ₹2,600 (or ₹2,582 with the table's own total), but tea, sugar, cups and gas aren't in the table. ₹2,600 is what's left after milk.
 
 </details>
 
 ## Now Yours (5 minutes)
 
-Take a small table from your own field, up to ten rows: lab readings, a materials list, expenses, survey counts. If it has people's names, replace them with Person 1, Person 2, as in lesson 5. Do steps 1 to 4 again. Find one thing in the table that's missing, mistyped or easy to misread. There nearly always is one.
+Take a small table from your own field, up to ten rows: lab readings, a materials list, expenses, survey counts. If it has people's names, replace them with Person 1, Person 2, as in lesson 5. Do steps 1 to 4 again. Find one thing in the table that's missing, mistyped or easy to misread. There often is one.
 
 ## Keep This
 

@@ -1,6 +1,6 @@
 ---
 title: "Find Out and Check"
-description: "Answer one real question with sources you've opened yourself, and learn why three official numbers can differ and all be right."
+description: "Answer one real question with sources you've opened yourself, and learn why three published numbers can differ and all be right."
 order: 10
 module: "work-a-junior-is-given"
 module_title: "Work a Junior Is Given"
@@ -24,10 +24,10 @@ Your manager asks: **"How much of India's electricity comes from coal?"** Four p
 
 | Answer | Is it right? |
 |---|---|
-| "42%" | It's a real official figure, for something else |
-| "55%" | It's a real official figure, for something else |
+| "42%" | It's a real figure, for something else |
+| "55%" | It's a real figure, for something else |
 | "71%" | Yes, for 2024-25 |
-| "About 71% in 2024-25, according to PRS, which studies Parliament's work. Coal is 42% of the *power stations*, but they run for more hours." | Yes, and you can check it |
+| "About 71% in 2024-25, according to PRS, which studies Parliament's work. Coal is only 42% of what our power stations *could* make at full power, but coal stations run for more hours." | Yes, and you can check it |
 
 Nobody made anything up. By the end you'll know where each number comes from, and you'll have opened all three pages.
 
@@ -59,7 +59,7 @@ Your manager asked what the electricity *comes from*. That's the second question
 
 ## Step 3. Open Three Sources (8 minutes)
 
-Open each page yourself. Look for the number and for its date. On a phone, use **Find in page** and search for "coal".
+Open each page yourself. Look for the number and for its date. On a phone, use **Find in page** and search for "coal". Two of them are PDF files, which some phones open in another app. Look for a search icon there.
 
 1. **The Ministry of Power's summary sheet:** [Power Sector at a Glance](https://www.powermin.gov.in/static/uploads/2026/05/79a76e18613c2bfed12b37f426da5c39.pdf). It's a table of power stations by fuel. Read the date at the top of the table.
 2. **PRS Legislative Research,** which studies what Parliament does: [its analysis of the 2026-27 power budget](https://prsindia.org/budgets/parliament/demand-for-grants-2026-27-analysis-power-and-new-renewable-energy).
@@ -76,6 +76,8 @@ For each one, fill in a line like this on paper: **number, of what, for when, wh
 | about 71% | Electricity generated | 2024-25 | PRS |
 | over 70% | Electricity generated | No year next to it | Press Information Bureau |
 | nearly 55% | All primary energy | No year next to it | Press Information Bureau |
+
+You may also have found 75% (for 2023-24, a year earlier) and 73% (coal and lignite together, 2024-25) on the PRS page. It's the same page, with a different year or a different fuel. That's why the line has four parts.
 
 We read these pages in December 2026. If one of them has changed, trust the page and not this table.
 

@@ -16,16 +16,16 @@ next_slug: "make-sense-of-a-table"
 - How to make the AI show where each answer comes from
 - How to catch the answer that misses a rule two pages later
 
-**You need:** Gemini, a pen and paper. About 25 minutes.
+**You need:** Gemini, a pen and paper. About 35 minutes.
 
 ## See It First
 
-At your first job, someone will hand you a long document and ask a short question about it. Here are two ways to answer.
+At your first job, someone will hand you a long document and ask a short question about it. Here the document is a hostel's rules, and the question is: **can a final-year student come back at 10 pm in exam week?**
 
 | Answer | What your manager can do with it |
 |---|---|
-| "Final-year students can come back until 10:30 pm." | Believe you, or read the whole thing again |
-| "Not in exam weeks. Rule 6 allows 10:30 pm, but rule 20 says that rule 6 doesn't apply then." | Check it in ten seconds |
+| "Yes, final-year students can come back until 10:30 pm." | Believe you, or read the whole thing again |
+| "No, not in exam weeks. Rule 6 allows 10:30 pm, but rule 20 says that rule 6 doesn't apply then." | Check it in ten seconds |
 
 The first answer has a rule behind it and is still wrong. You'll see how that happens, and how to stop it.
 
@@ -107,7 +107,7 @@ While it works, find the answers yourself. You have the map, so it's quick.
 
 ## Step 3. Check the Places, Not Only the Answers (5 minutes)
 
-Take each "exact words" line and find it in the handbook. On a phone, open your browser's menu and choose **Find in page**. Then compare with the key.
+Take each "exact words" line and find it in the handbook. On a phone, open your browser's menu and choose **Find in page** (in Safari, **Find on Page**). Then compare with the key.
 
 <details class="cw-key"><summary>Open the answer key</summary>
 
@@ -116,12 +116,12 @@ Take each "exact words" line and find it in the handbook. On a phone, open your 
 | 1 | ₹18,500. Days 11 to 15 are five late days, so ₹18,000 + 5 × ₹100 | 1 and 2 |
 | 2 | No. In exam weeks the gates close at 8:30 pm, and rule 6 doesn't apply | 20, which switches off 6 |
 | 3 | Nothing. Six days is long enough, but the form came too late | 12 and 13 |
-| 4 | ₹2,500. The notice is shorter than 30 days, so half of ₹5,000 is kept | 4, 17 and 19 |
+| 4 | ₹2,500. The notice is shorter than 30 days, so half of ₹5,000 is kept | 4, 17, 18 and 19 |
 | 5 | The rules don't say. Rule 14 names kettles, irons and heaters. Ask the warden | None |
 
 </details>
 
-Look at the pattern. **Every one of the first four needs more than one rule.** An answer that uses only the first matching rule sounds complete and is wrong.
+Look at the pattern. **For all of the first four, the first rule you find isn't enough.** An answer that stops there sounds complete and is wrong.
 
 ## Step 4. Hunt for Exceptions (3 minutes)
 

@@ -31,7 +31,7 @@ Anybody can get an answer out of an AI now. What's still rare in a beginner is *
 
 ## Step 1. Choose (5 minutes)
 
-Lay out your notes and give each piece one point for every yes:
+Read through your notes and give each piece one point for every yes:
 
 1. **Is it from my field,** or could I do it again with something from my field?
 2. **Did the AI get something wrong,** and did I find it?
@@ -49,7 +49,7 @@ Do the task again from the start, slowly. This time keep:
 
 - the material you started with
 - your request, copied word for word
-- the AI's first answer, copied or as a screenshot
+- the AI's first answer, copied or as a screenshot. If your first chat is still there, use that one, because the AI may not make the same mistake twice
 - your check: the sum, the page or the source
 - the final version
 
@@ -92,7 +92,7 @@ Write it yourself. You may ask AI to correct the grammar. If AI writes the page,
 
 <details class="cw-key"><summary>A finished example, from the tea stall in lesson 8</summary>
 
-**A stall that wasted more tea than its own table said**
+**The stall threw away nearly 5 cups of tea a day, not 4**
 
 **The task.** A student tea stall wanted to know how much tea it throws away each day, to decide how much to make. I had one week of figures.
 
@@ -102,9 +102,9 @@ Write it yourself. You may ask AI to correct the grammar. If AI writes the page,
 
 **How I found it.** I added the column by hand: 3 + 2 + 6 + 4 + 9 = 24 cups, over five days with a figure. 24 ÷ 5 = 4.8. I also multiplied cups by price for each day, and found that Thursday's money (₹657) doesn't fit 45 cups at ₹15 (₹675).
 
-**The result.** About 5 cups a day were thrown away on the days that were counted. Friday was the worst, 9 of 69 cups, or 13%. I'd make fewer cups on Fridays first, and write down the waste on Saturdays too.
+**The result.** About 5 cups a day were thrown away on the days that were counted. Friday was the worst, 9 of 69 cups, or 13%. I'd watch the next few Fridays before making fewer cups, and write down the waste on Saturdays too.
 
-**What I didn't check.** Whether Thursday's cups or Thursday's money is the wrong figure. Only the person who filled in the table knows.
+**What I didn't check.** Why Thursday's money says ₹657. It looks like a typing mistake for ₹675, but only the person who filled in the table knows.
 
 **What I'd do differently.** Ask for the empty box before I calculate anything.
 
@@ -112,7 +112,7 @@ Write it yourself. You may ask AI to correct the grammar. If AI writes the page,
 
 </details>
 
-That last line matters. If your AI made no mistake, don't invent one. Write what you checked and that it was right. "I tried to break it in three ways and it held" is a good page too.
+That last line matters. If your AI made no mistake, don't invent one. Write what you checked and that it was right. "I checked it in three ways and it was right" is a good page too.
 
 ## Step 4. Let a Hard Reader Try It (5 minutes)
 
@@ -134,25 +134,30 @@ Then show it to **one person,** if you can to someone who works in your field. A
 
 ## Step 5. Put It Where Someone Can See It (5 minutes)
 
-A page that nobody can open helps nobody. A Google Doc is enough. Set its link so that anyone who has it can **view** and nobody can edit. Before you share the link:
+A page that nobody can open helps nobody. A Google Doc is enough. Set its link so that anyone who has it can **view** and nobody can edit. Look for this under **Share**. The names of the buttons change from time to time. Before you share the link:
 
 1. Read it once more for names, phone numbers and other people's data.
-2. Check the pictures too, in the corners.
+2. Look at the edges of each picture for names and open tabs.
 3. Open the link in a private browser window. If it asks you to sign in, others can't see it either.
 
-Then put one line in your CV under projects, with the link: what you found, and not which tool you used.
+Then put one line in your CV under projects, with the link: what you found, and that you used AI and checked it. The name of the tool isn't needed.
 
 ## When Someone Asks
 
-Practise these until you can say them without looking.
+Change these until they're true for you. Then practise them until you can say them without looking.
 
 **"Didn't AI do this?"**
-"AI wrote the first answer, and it was wrong in one place. I can show you where, and how I found it."
+
+If you found a mistake: "AI wrote the first answer, and it was wrong in one place. I can show you where, and how I found it."
+
+If you didn't: "AI wrote the first answer. I checked it in three ways and it was right. I can show you how."
 
 **"What would you do if we don't allow AI here?"**
-"The same check by hand. It would take longer. I did this one by hand to prove the answer."
+
+"I'd do it by hand. I know how to do each step, because I had to check each one."
 
 **"What don't you trust it with?"**
+
 Your answer is in your notes from lesson 3. It's yours, so nobody else in the room will have it.
 
 ## Check Yourself
@@ -165,7 +170,7 @@ Your answer is in your notes from lesson 3. It's yours, so nobody else in the ro
 
 ## Why It Works
 
-For an employer, a beginner is a risk. Your marks say that you can learn. This page says something that marks don't: you can be given a powerful tool and won't pass on its mistakes. We can't promise that it gets you a job. It gives you something real to talk about, and most of a good interview is that.
+This is our view. An employer who hires a beginner wonders what could go wrong. Your marks say that you can learn. This page says something that marks don't: you can be given a powerful tool and won't pass on its mistakes. We can't promise that it gets you a job. It gives you something real to talk about, and a good interview needs that.
 
 ## Keep This
 

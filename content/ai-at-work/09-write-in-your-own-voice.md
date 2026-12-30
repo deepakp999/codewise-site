@@ -32,20 +32,20 @@ A sounds more important. It's also untrue, a little rude, and it makes a promise
 
 You visited a small bakery that wants to use less electricity. These are your notes. They're made up.
 
-> 2 June, 10 to 12. Sri Annam Bakery. Met the owner + 2 staff.
-> 2 ovens. Old one takes 50 min to heat up, new one 20
-> Old oven is on from 4 am, first bread goes in 5:30
-> Lights ok, all LED
-> Freezer: door seal torn, saw frost inside
-> No electricity bill yet, owner will look for it
-> My guess: start old oven later, saves something. Not measured!
-> Need: meter on the old oven for a week
+> - 2 June, 10 to 12. Sri Annam Bakery. Met the owner + 2 staff.
+> - 2 ovens. Old one takes 50 min to heat up, new one 20
+> - Old oven is on from 4 am, first bread goes in 5:30
+> - Lights ok, all LED
+> - Freezer: door seal torn, saw frost inside
+> - No electricity bill yet, owner will look for it
+> - My guess: start old oven later, saves something. Not measured!
+> - Need: meter on the old oven for a week
 
 One thing first, without the AI. The old oven needs 50 minutes and it's on from 4 am. When will it be hot? 4:50. The bread goes in at 5:30. So it stands hot and empty for **40 minutes**. That's your best finding, and it's not in the notes in so many words. You saw it because you did the sum.
 
 ## Step 1. Find What's Wrong (4 minutes)
 
-Here is the rest of mail A. We wrote it with faults that AI often adds when notes are rough. Compare it with the notes and find four things that you couldn't defend.
+Here is the main part of mail A. We wrote it with faults that AI often adds when notes are rough. Compare it with the notes and find four things that you couldn't defend.
 
 > Our detailed analysis shows that your oven schedule is highly inefficient, and our changes will significantly reduce your bills. We also identified a defective freezer that must be replaced. Kindly share the electricity bill at the earliest.
 
@@ -53,7 +53,7 @@ Here is the rest of mail A. We wrote it with faults that AI often adds when note
 
 1. **"Detailed analysis":** it was a two-hour visit with nothing measured.
 2. **"Will significantly reduce your bills":** your notes say "saves something, not measured". A guess became a promise.
-3. **"A defective freezer that must be replaced":** you saw a torn door seal. A seal is a small repair.
+3. **"A defective freezer that must be replaced":** you saw a torn door seal. A seal is usually a small repair.
 4. **"Highly inefficient":** a judgement about someone's work that your notes don't support.
 
 It also forgot to ask for the one thing you need, which is the meter.
@@ -99,7 +99,7 @@ Need: meter on the old oven for a week.
 
 </div>
 
-**You should see** a short, friendly mail with two clear requests. Read it aloud. Where you'd never say it like that, change it by hand. Two changed sentences are often enough to make it yours.
+**You should see** a short, friendly mail with two clear requests. Read it aloud. Change every sentence that you wouldn't say yourself, by hand.
 
 ## Step 4. Ask for the Report (5 minutes)
 
@@ -124,12 +124,12 @@ Put the notes beside the report and check:
 
 1. **Every fact is in your notes.** Dates, times, 50 and 20 minutes, the torn seal.
 2. **Every guess is called a guess.** "Not measured" must have survived.
-3. **Nothing grew.** Look for *significant, detailed, defective, will, must*. Small words make big claims.
+3. **Nothing became bigger than it was.** Look for *significant, detailed, defective, will, must*. Small words make big claims.
 4. **You could defend each sentence** if the owner rang you up.
 
 <details class="cw-key"><summary>One report that passes</summary>
 
-**What I saw.** The bakery has two ovens. The old one takes 50 minutes to heat up, the new one 20. The old one is switched on at 4 am, and the first bread goes in at 5:30, so it stands hot and empty for about 40 minutes. The lights are all LED. The freezer's door seal is torn, and there was frost inside.
+**What I saw.** I visited Sri Annam Bakery on 2 June, from 10 to 12. The bakery has two ovens. The old one takes 50 minutes to heat up, the new one 20. The old one is switched on at 4 am, and the first bread goes in at 5:30, so it stands hot and empty for about 40 minutes. The lights are all LED. The freezer's door seal is torn, and there was frost inside.
 
 **What I think.** The old oven could be switched on about 40 minutes later. I think this would save electricity. I haven't measured how much.
 
@@ -147,7 +147,7 @@ Rough notes have holes, and you know from lesson 2 that the AI fills holes with 
 
 Your voice matters for a plain reason. People at work soon learn how you write. If a mail sounds like a brochure, they wonder what else in it isn't yours.
 
-And if somebody asks whether you used AI, say yes, and say what you checked. If your college or employer has a rule about it, follow that rule.
+And be open about using AI. For college work, check the rule **before** you hand it in, because some rules ask you to say that you used AI even if nobody asks. At work, if somebody asks, say yes, and say what you checked.
 
 ## Now Yours (5 minutes)
 
@@ -190,7 +190,7 @@ What happened:
 </div>
 
 ## Common Mistakes
-- **Sending the first draft:** the first draft is where the grand words live.
+- **Sending the first draft:** that's the one with the most grand words in it.
 - **Hiding what you don't know:** a supervisor trusts a report more when it says what's missing.
 - **One text for two readers:** the owner and the supervisor need different things from the same notes.
 
@@ -200,4 +200,4 @@ What happened:
 - If you couldn't defend a sentence, take it out.
 
 ## Next Lesson
-So far, the facts came from you. In **Find Out and Check**, you'll go out and find one, and meet three official numbers that all differ and are all right.
+So far, the facts came from you. In **Find Out and Check**, you'll go out and find one, and meet three published numbers that all differ and are all right.

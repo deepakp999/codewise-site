@@ -65,7 +65,7 @@ Now be strict with the result. Did it invent a person for the hall? Did it put t
 | Not said | Book the hall | Not said |
 | Meera | Tell the group what the canteen says about tea | 6 August |
 
-Three tasks. The T-shirts were dropped, and the next meeting isn't a task. The empty places are useful, because they show the group what it forgot to decide.
+Three tasks. If it made two lines for Meera, one for asking the canteen and one for telling the group, that's right too. The T-shirts were dropped, and the next meeting isn't a task. The empty places are useful, because they show the group what it forgot to decide.
 
 </details>
 
@@ -95,7 +95,7 @@ It has a job, a shape, rules and one place to paste. Give it a name that you'd s
 
 ## Step 3. Test It on Notes It Hasn't Seen (6 minutes)
 
-A recipe that works once may only fit that one example. Start a **new chat** for each test, so that the AI can't lean on the last one. Before you send each one, write down how many tasks **you** find.
+First run the recipe on the notes from step 1, to see that nothing broke. Then try two sets of notes that it hasn't seen, because a recipe that works once may only fit that one example. Start a **new chat** for each test, so that the AI isn't helped by the last one. Before you send each one, write down how many tasks **you** find.
 
 **Test A**
 
@@ -125,7 +125,7 @@ Three tasks. The hall is finished, so it goes under the table. If "book the hall
 | Dev and Meera | Put out the chairs | 8 am on the day. The date isn't said |
 | Not said | Get a first aid box | Not said |
 
-Three tasks and two questions for you. The date for the cup count is in the notes from the meeting before, 13 August, and the AI couldn't see them in a new chat. If it filled in a date, it guessed.
+Three tasks and two questions for you: which date is "same date", and which day is "the day"? The first is in the notes from the meeting before, 13 August. If the AI filled in a date, it guessed, or your app let it use an earlier chat (lesson 4). Either way, check it.
 
 </details>
 
@@ -154,7 +154,7 @@ Remember that a recipe makes the work faster, and it doesn't make it safe. The d
 
 This part is optional. The notes app works everywhere, and it keeps working if you change to another AI.
 
-Gemini calls saved instructions **skills**. You have to be signed in and 18 or older. Google's steps are: open the menu, tap **Customize**, then **Skills**, then **Add** or **Create**. Paste your recipe as the instructions, without the last two lines. Later, type "/" in a chat and pick it ([Gemini Apps Help](https://support.google.com/gemini/answer/17094296?hl=en&co=GENIE.Platform%3DAndroid)). Names of buttons change, so look for something close.
+Gemini calls saved instructions **skills**. You have to be signed in and 18 or older. Google's steps are: open the menu, tap **Customize**, then **Skills**, then **Add** or **Create**, then **Create manually**. Give it a name and a one-line description, paste your recipe without its last two lines as the instructions, and tap **Create**. Later, type "/" in a chat, pick it, and paste your notes after it ([Gemini Apps Help](https://support.google.com/gemini/answer/17094296?hl=en&co=GENIE.Platform%3DAndroid)). Names of buttons change, so look for something close.
 
 ## Now Yours (8 minutes)
 
@@ -198,7 +198,7 @@ What happened:
 
 ## Common Mistakes
 - **Saving it before testing it:** you'd repeat the same mistake every week, only faster.
-- **Testing with the example you built it on:** of course that one works.
+- **Testing only with the example you built it on:** of course that one works.
 - **Real names in the test notes:** use made-up ones, and check whether your group is fine with its notes going into an AI.
 
 ## Key Takeaways
@@ -207,4 +207,4 @@ What happened:
 - Repair the recipe and not the answer.
 
 ## Next Lesson
-You have a drawer full of small notes about how you work. In **Your First Piece to Show**, you'll turn one of them into a page that you can put in front of an employer.
+You have eleven small notes about how you work. In **Your First Piece to Show**, you'll turn one of them into a page that you can put in front of an employer.
