@@ -6,7 +6,7 @@ module: "first-steps"
 module_title: "First Steps"
 tags: ["ai tips", "fixing bad ai answers", "study plan", "ai for beginners", "students"]
 prev_slug: "what-never-to-paste"
-next_slug: null
+next_slug: "read-something-long"
 ---
 
 # When You're Stuck
@@ -282,4 +282,7 @@ You've finished First Steps. Look at what you can do that you couldn't do six le
 
 You also have six short notes about your own work. Read them together. They're the beginning of an honest answer to "How do you use AI?"
 
-This week, use what you've learned on **one real piece of work** in your own field, and write a seventh note about it. Then show the seven to someone whose opinion you respect, and ask them what they'd have checked.
+This week, use what you've learned on **one real piece of work** in your own field, and write a seventh note about it.
+
+## Next Lesson
+You know the tool now. The next six lessons use it for the work that beginners are given in their first job. In **Read Something Long**, you'll get answers out of a long document and show where each one comes from.

@@ -43,6 +43,42 @@
           "file": "06-when-youre-stuck.md"
         }
       ]
+    },
+    {
+      "id": "work-a-junior-is-given",
+      "title": "Work a Junior Is Given",
+      "lessons": [
+        {
+          "slug": "read-something-long",
+          "title": "Read Something Long",
+          "file": "07-read-something-long.md"
+        },
+        {
+          "slug": "make-sense-of-a-table",
+          "title": "Make Sense of a Table",
+          "file": "08-make-sense-of-a-table.md"
+        },
+        {
+          "slug": "write-in-your-own-voice",
+          "title": "Write It in Your Own Voice",
+          "file": "09-write-in-your-own-voice.md"
+        },
+        {
+          "slug": "find-out-and-check",
+          "title": "Find Out and Check",
+          "file": "10-find-out-and-check.md"
+        },
+        {
+          "slug": "do-it-twice",
+          "title": "Do It Twice",
+          "file": "11-do-it-twice.md"
+        },
+        {
+          "slug": "your-first-piece-to-show",
+          "title": "Your First Piece to Show",
+          "file": "12-your-first-piece-to-show.md"
+        }
+      ]
     }
   ]
 }
