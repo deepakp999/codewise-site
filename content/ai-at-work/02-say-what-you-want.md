@@ -25,7 +25,7 @@ Same tool, same event, two requests.
 | What was asked | The kind of notice that comes back |
 |---|---|
 | "Write a notice for our repair morning." | "Join us for an exciting community event! Date: [insert date]. Venue: [insert venue]. Don't miss this wonderful opportunity!" |
-| The full request at the end of step 5 | "Is your fan or mixer lying broken? Bring it to Room W12 on 13 March, 10 am to 1 pm, and repair it with us. Free, 30 places. Sign up at the department office by 10 March." |
+| The full request at the end of step 5 | "Broken fan, mixer or lamp at home? Never opened a machine? Learn to repair it with us, with a technician at every table. Free, 30 places. No phones or laptops, because of the batteries.<br>Date: 13 March<br>Time: 10 am to 1 pm<br>Place: Room W12, workshop block<br>Sign up: department office, by 10 March" |
 
 We wrote these two notices to show the difference. Yours will use other words. The second one can go on the wall, and the first can't.
 
@@ -34,6 +34,7 @@ We wrote these two notices to show the difference. Yours will use other words. T
 Your student club is holding a repair morning. You've been asked to write the notice. Here is what you know. It's made up, but treat it as yours.
 
 - People bring one broken fan, mixer or lamp and learn to repair it
+- A trained technician is at every table
 - 13 March, 10 am to 1 pm, Room W12 in the workshop block
 - Free, 30 places
 - Sign up at the department office by 10 March
@@ -60,7 +61,7 @@ Write a notice for our repair morning.
 <div class="cw-prompt" data-cw-label="Copy this">
 
 ```text
-Write it again with these facts, and don't add any others. People bring one broken fan, mixer or lamp and learn to repair it. 13 March, 10 am to 1 pm, Room W12 in the workshop block. Free, 30 places. Sign up at the department office by 10 March. No phones or laptops, because of the batteries.
+Write it again with these facts, and don't add any others. People bring one broken fan, mixer or lamp and learn to repair it. A trained technician is at every table. 13 March, 10 am to 1 pm, Room W12 in the workshop block. Free, 30 places. Sign up at the department office by 10 March. No phones or laptops, because of the batteries.
 ```
 
 </div>
@@ -109,7 +110,7 @@ You can also put all five details in one request. This is what the whole thing l
 
 ```text
 Write a notice for our student club's repair morning.
-Facts, and don't add any others: people bring one broken fan, mixer or lamp and learn to repair it. 13 March, 10 am to 1 pm, Room W12 in the workshop block. Free, 30 places. Sign up at the department office by 10 March. No phones or laptops, because of the batteries.
+Facts, and don't add any others: people bring one broken fan, mixer or lamp and learn to repair it. A trained technician is at every table. 13 March, 10 am to 1 pm, Room W12 in the workshop block. Free, 30 places. Sign up at the department office by 10 March. No phones or laptops, because of the batteries.
 Readers: first-year students who have never opened a machine and think they'll break it.
 Shape: one line that makes them stop, two or three short sentences, then date, time, place and sign-up on separate lines. Under 60 words.
 Leave out: words like "exciting", exclamation marks, and any promise that every item will be repaired.
@@ -121,7 +122,7 @@ Leave out: words like "exciting", exclamation marks, and any promise that every 
 
 Put your last notice beside the facts and check three things:
 
-1. **All the facts are there:** the three items, date, time, room, free, 30 places, where and by when to sign up, no phones or laptops.
+1. **All the facts are there:** the three items, the technician, date, time, room, free, 30 places, where and by when to sign up, no phones or laptops.
 2. **Nothing is made up:** no prizes, snacks, certificates or contact numbers.
 3. **You would stop and read it.** If you wouldn't, a first-year won't.
 

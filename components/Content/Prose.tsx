@@ -63,6 +63,9 @@ export default function Prose({ html }: ProseProps) {
             copyBtn.textContent = "Copy";
             copyBtn.classList.remove("code-copy--done");
           }, 1500);
+        }).catch(() => {
+          // Some in-app browsers block the clipboard: select the text so it can be copied by hand
+          window.getSelection()?.selectAllChildren(codeEl);
         });
       });
       header.appendChild(copyBtn);

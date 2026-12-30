@@ -45,7 +45,7 @@ You need a study plan for one week. These are the rules. They're made up, and th
 - Maths 4 hours, Physics 3 hours, the lab report 2 hours, English 1 hour
 - You can study from Monday to Saturday, but never on Wednesday
 - At most 2 hours a day
-- The lab report is due on Friday morning, so it has to be finished by Thursday
+- The lab report is due on Friday morning, so it has to be finished by the end of Thursday
 
 Add up the hours and count the days before you go on. You'll use both numbers to check the AI.
 
@@ -95,7 +95,7 @@ Wednesday has study time in it, and I'm never free on Wednesday. Move those hour
 
 </div>
 
-If your plan breaks a different rule, write your own sentence in the same way. If it breaks none, well done, and read on. You'll need this one before the week is over.
+If your plan breaks a different rule, write your own sentence in the same way. If it breaks none, well done, and read on. You'll need this one soon.
 
 ## Way 3. Show It One
 
@@ -131,7 +131,7 @@ Let's do this in steps. Step 1 only: list the days I can study and the hours eac
 
 </div>
 
-Check the total. It should be 10 hours over 5 days. Then send "Step 2: place the lab report so that it's finished by Thursday." Then "Step 3: fill in the rest." A mistake is easy to see in a small step, and hard to see in a big answer.
+Check the total. It should be 10 hours over 5 days. Then send "Step 2: place the lab report so that it's finished by the end of Thursday." Then "Step 3: fill in the rest." A mistake is easy to see in a small step, and hard to see in a big answer.
 
 ## Way 5. Start Again
 
@@ -146,7 +146,7 @@ Make a study plan for one week.
 Subjects: Maths 4 hours, Physics 3 hours, lab report 2 hours, English 1 hour.
 Days: Monday to Saturday, but never Wednesday.
 At most 2 hours a day.
-The lab report must be finished by Thursday.
+The lab report must be finished by the end of Thursday.
 Write each day on one line, like this: Mon: Maths 2 h
 After the plan, list the total hours for each subject.
 ```
@@ -247,7 +247,7 @@ What I did when it still wasn't right:
 | It asks ten questions at once | Send "One at a time, please" |
 | It writes the plan before you've finished answering | Finish answering, then ask for the plan again |
 | Your correction broke another rule | Use way 4 and check after every step |
-| It says that the plan follows every rule, and it doesn't | Believe your pen |
+| It says that the plan follows every rule, and it doesn't | Trust your own count |
 
 ## Got Stuck?
 
@@ -265,7 +265,7 @@ What happened:
 </div>
 
 ## Key Takeaways
-- Tell it something new, not the same thing louder.
+- Tell it something new, not the same thing again.
 - Five ways: let it ask, say what's wrong, show it one, make it smaller, start again.
 - Three tries, then a pen or a person.
 

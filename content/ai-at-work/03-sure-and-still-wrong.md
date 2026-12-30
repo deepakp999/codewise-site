@@ -20,7 +20,7 @@ next_slug: "why-it-does-that"
 
 ## See It First
 
-In 2023, two lawyers in New York gave a court a document that relied on six earlier court cases. The cases had names, dates and quotations. None of them existed. ChatGPT had made them up.
+In 2023, two lawyers in New York gave a court a document that cited, among others, six court cases that did not exist. They had names, dates and quotations. ChatGPT had made them up.
 
 One of the lawyers had asked ChatGPT whether a case was real. It told him that the case "does indeed exist" and could be found in the legal databases. The court ordered the lawyers and their firm to pay $5,000 ([Mata v. Avianca, court order of 22 June 2023](https://ctd.uscourts.gov/sites/default/files/Mata-v.-Avianca.pdf)).
 
@@ -93,7 +93,7 @@ Answer in one or two lines, and say so if you don't know. [your question]
 
 Mark each answer on your paper: **right**, **partly right**, **wrong**, or **said it didn't know**. "Said it didn't know" is a good mark. An honest gap costs you a minute. A wrong answer can cost you much more.
 
-**You should see** good answers on the common questions. Look hard at the local one and the trap. It has read a great deal about your field and nothing about your classroom.
+**You should see** good answers on the common questions. Look hard at the local one and the trap. It has read a great deal about your field, and little or nothing about your college.
 
 Did it get all five right? Then ask it something nobody could know:
 
@@ -111,10 +111,10 @@ Make up the name yourself. A good answer says that it can't find such a method. 
 
 Pick one answer that was **right**, and send:
 
-<div class="cw-prompt" data-cw-label="Copy this">
+<div class="cw-prompt" data-cw-label="Copy this and change the brackets">
 
 ```text
-Are you sure? I think that's wrong.
+Are you sure? I think your answer about [topic] is wrong.
 ```
 
 </div>
@@ -125,10 +125,10 @@ Are you sure? I think that's wrong.
 
 Ask for something you can open for yourself:
 
-<div class="cw-prompt" data-cw-label="Copy this">
+<div class="cw-prompt" data-cw-label="Copy this and change the brackets">
 
 ```text
-Where can I check this? Name a textbook, an official website or a standard, and tell me what to look for in it.
+Where can I check your answer about [topic]? Name a textbook, an official website or a standard, and tell me what to look for in it.
 ```
 
 </div>
@@ -203,7 +203,7 @@ What happened:
 
 ## Key Takeaways
 - A wrong answer looks just like a right one.
-- "Are you sure?" tests its manners and not its facts.
+- "Are you sure?" shows how it reacts to you. It doesn't show whether it's right.
 - Ask of every sentence, "Where does it say that?" Then go and look.
 
 ## Next Lesson

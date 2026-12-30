@@ -32,7 +32,9 @@ The AI doesn't need the name to write a good mail. It almost never does.
 
 When you type into a free AI chat, you're giving the text to a company. In Gemini's case, Google says that human reviewers look at some chats, and asks you not to enter confidential information that you wouldn't want a reviewer to see. Chats that were reviewed can be kept for up to three years, even if you delete your history ([Gemini Apps Privacy Hub](https://support.google.com/gemini/answer/13594961?hl=en-gb), read in December 2026). Other AI chats have their own rules, so look for the privacy page of any tool you use.
 
-There's also a simpler reason. A lot of what you handle isn't yours. If a friend, a college or an employer trusted you with something, they didn't agree to share it with an AI company. A young person who understands this in their first month at work stands out.
+Google can also use your chats to train its AI. You can stop that for future chats by turning off history in Gemini's settings (unless you send Google feedback), or by using a temporary chat. The same page says that Google still keeps those chats for about two months. So the rule doesn't change: if it's private, don't paste it.
+
+There's also a simpler reason. A lot of what you handle isn't yours. If a friend, a college or an employer trusted you with something, they didn't agree to share it with an AI company. Understanding this in your first month at work will earn you trust.
 
 ## The Four Kinds
 
@@ -72,11 +74,11 @@ You're an intern at a small company that makes pumps. Your supervisor sends you 
 | Kavya, her leave and her surgery | Person | Leave out completely. It's private, and the mail doesn't need it |
 | The website, user name and password | Keys | Never. A password shouldn't be in a message at all, so tell your supervisor |
 
-If you found five of the seven rows, you did well. Many people miss Kavya, because the note only mentions her in passing.
+If you found five of the seven rows, and the password was one of them, you did well. Kavya is easy to miss, because the note gives her only half a sentence.
 
 </details>
 
-Look at the seal again. Taking out the company's name wouldn't make it safe, because "a pump company whose S4 seal cracks" still points to one company. **Removing the name is not always enough.** Ask whether someone could still work out who it is.
+Look at the seal again. Taking out every name wouldn't make it safe, because "a pump company whose S4 seal cracks" still points to one company. **Removing the name is not always enough.** Ask whether someone could still work out who it is.
 
 ## Step 2. Ask with Blanks (3 minutes)
 
@@ -90,7 +92,7 @@ Write a short, polite mail to a customer whose pump failed. Say that we're sorry
 
 </div>
 
-**You should see** a ready mail with four blanks in it: [customer], [order number], [date] and [amount].
+**You should see** a ready mail with four blanks in it: [customer], [order number], [date] and [amount]. It may add one or two of its own, such as [Your name]. That's fine.
 
 ## Step 3. Fill It In Somewhere Else (2 minutes)
 
@@ -114,8 +116,8 @@ You'll see the same habit in good workplaces. Some give their staff an AI tool w
 
 It happens. What helps is to act quickly:
 
-1. **A password or a code?** Change it now, before anything else.
-2. **Delete the chat.** In Gemini, open the menu, find the chat in the list, choose **More**, then **Delete** ([Gemini Apps Help](https://support.google.com/gemini/answer/13666746?hl=en)). This helps, but it doesn't undo everything, because chats that were already reviewed may be kept.
+1. **A password?** Change it now, before anything else. **A card number, a bank detail or a bank code?** Call your bank on the number printed on your card.
+2. **Delete the chat.** In a phone browser, open Gemini's menu, tap the chat to open it, then tap **More** at the top and **Delete**. In the Gemini app, press and hold the chat in the menu and tap **Delete** ([Gemini Apps Help](https://support.google.com/gemini/answer/13666746?hl=en&co=GENIE.Platform%3DAndroid)). This helps, but it doesn't undo everything, because chats that were already reviewed may be kept.
 3. **Tell the person it belongs to,** or your supervisor. It's an uncomfortable minute. It's far worse if they find out another way.
 
 ## Practice

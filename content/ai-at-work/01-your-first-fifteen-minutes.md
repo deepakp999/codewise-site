@@ -48,13 +48,13 @@ Now write down **three things you'd hate to find out you had missed** the night 
 
 ## Step 2. Open the AI (2 minutes)
 
-There are several free AI chats. This course uses one, Gemini, so that the steps match your screen. Go to [gemini.google.com](https://gemini.google.com) in your browser and sign in with your personal Google account. A college or work account may be blocked.
+There are several free AI chats. This course uses one, Gemini, so that the steps match your screen. Keep this lesson open, because you'll go back and forth. On a phone, press and hold this link and open it in a new tab: [gemini.google.com](https://gemini.google.com). Sign in with your personal Google account. A college or work account may be blocked.
 
-**You should see** a box at the bottom to type in. The first time, Google may show its terms, and accepting them is your choice. If it offers you a paid plan, close that. You don't need it.
+**You should see** a box to type in. The first time, Google may show its terms, and accepting them is your choice. If it offers you a paid plan, close that. You don't need it.
 
 ## Step 3. Ask for the Main Points (2 minutes)
 
-Tap **Copy** on this box. It holds one request and the whole brief under it. Paste it into Gemini and send it.
+Tap **Copy** on this box. It holds one request and the whole brief under it. Go to Gemini, press and hold in the box, tap **Paste**, and send it.
 
 <div class="cw-prompt cw-prompt--long" data-cw-label="Copy this, then paste it into Gemini">
 
@@ -105,7 +105,7 @@ Then open this key and tick what the AI mentioned. The words don't have to match
 
 </details>
 
-Something will be missing, because the brief has 15 requirements and you asked for five points. **Pick the missing one that would hurt the project most.**
+Something is probably missing, because the brief has 15 requirements and you asked for five points. **Pick the missing one that would hurt the project most.**
 
 ## Step 5. Tell It What It Missed (3 minutes)
 
@@ -119,7 +119,7 @@ You left out [the neem tree]. Now make a checklist of every requirement in the b
 
 </div>
 
-**You should see** a much longer list. Go back to the answer key and tick again.
+**You should see** a much longer list. It may have more than 15 lines, because the AI splits some of them or adds a fact such as the plot size. That's fine if the brief says it. Go back to the answer key and tick again.
 
 ## Check Yourself
 
@@ -135,19 +135,21 @@ If one fails, tell it what's wrong in your own words and look again. You haven't
 
 The first time, you asked for five points, so the AI had to choose, and it had no way to know what matters to you. The second time, you asked for all of them and told it what to leave alone.
 
-Now look at two lines in the list. The floor sits at least 45 cm above the road. Every public space is reachable without stairs. The AI most likely listed them as two separate facts. Put together, they mean **a ramp**, and a ramp needs room on a small plot that already has to hold a tree and parking.
+Now look at two lines in the list. The floor sits at least 45 cm above the road. Every public space is reachable without stairs. The AI most likely listed them as two separate facts. Put together, they almost certainly mean **a ramp**, and a ramp needs room on a small plot that already has to hold a tree and parking.
 
-Did you see that before you read it here? People who know a subject join facts like these without trying. You do it in yours. That's why AI doesn't replace what you've studied. It gives you more time to use it.
+Did you see that before you read it here? People who know a subject join facts like these without trying, and you do it in yours. The AI can sometimes join them too, if you know to ask. Knowing what to ask comes from what you've studied.
 
 ## Now Yours (5 minutes)
 
-Take one page of your own class notes, on a topic you know well. Start a new chat, write "Here is a page of my notes on [topic]. Give me the five most important points in simple words." and paste the page after it. Then do steps 4 and 5 again. This time there is no answer key, because you are the answer key.
+Take one page of your own class notes, on a topic you know well. If your notes are on paper, type ten lines of them, or add a photo of the page if your Gemini lets you.
 
-Use notes only. Leave out names, phone numbers, marks and anything given to you in private. Google's own advice is not to enter confidential information that you wouldn't want a reviewer to see ([Gemini Apps Privacy Hub](https://support.google.com/gemini/answer/13594961)). Lesson 5 is about this.
+Start a new chat: tap **New chat** at the top, and if you can't see it, open the menu first. Then write "Here is a page of my notes on [topic]. Give me the five most important points in simple words." and paste the page after it. Do steps 4 and 5 again. This time there is no answer key, because you are the answer key.
+
+Use notes only. Leave out names, phone numbers, marks and anything given to you in private. People who work for Google may read some chats, so Google asks you not to enter confidential information ([Gemini Apps Privacy Hub](https://support.google.com/gemini/answer/13594961)). Lesson 5 is about this.
 
 ## Keep This
 
-Write three lines and save them where you won't lose them. You'll add three after every lesson, and together they show how you work with AI, which is more than most people can show.
+Write three lines and save them where you won't lose them. You'll add three after every lesson, and together they show how you work with AI.
 
 <div class="cw-prompt" data-cw-label="Copy this into your notes">
 
@@ -164,10 +166,11 @@ How I found it and fixed it:
 | What happened | What to do |
 |---|---|
 | It talks about reading rooms in general | The brief didn't get pasted. Copy the box in step 3 again |
-| It mentioned almost everything the first time | Good. Go straight to checking the numbers in step 5 |
+| It mentioned almost everything the first time | Good. Send the step 5 message without its first sentence, then go to **Check Yourself** |
 | The list stops halfway | Send the word "continue" |
 | It added something the brief doesn't say | Send "Remove anything that isn't in the brief" |
-| It says you've reached a limit | Free use has limits that refresh ([Google's page on limits](https://support.google.com/gemini/answer/16275805?hl=en)). Come back later. You don't need to pay |
+| It says you've reached a limit | Free use has limits that refresh ([Google's page on limits](https://support.google.com/gemini/answer/16275805?hl=en)). Gemini tells you when you can go on, usually in a few hours. You don't need to pay |
+| The **Copy** button does nothing | Open this page in Chrome or Safari, or press and hold the text and copy it |
 
 ## Got Stuck?
 

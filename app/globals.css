@@ -1133,6 +1133,13 @@ pre[data-cw-output="true"] {
   overflow-y: auto;
 }
 
+/* AI at Work is read on phones: let table headings wrap */
+[data-course="ai-at-work"] .prose-column th {
+  white-space: normal;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
 /* Answer keys that stay closed until the reader opens them */
 .prose-column details.cw-key {
   border: 1px solid var(--cw-glass-border);

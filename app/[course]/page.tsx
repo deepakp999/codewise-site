@@ -28,7 +28,8 @@ export async function generateMetadata({
   return {
     title: `${info.title} — CodewiseX`,
     description: info.description,
-    robots: info.status === "unlisted" ? { index: false, follow: true } : undefined,
+    // Set the key only when needed: an explicit undefined would clear the site-wide robots tags.
+    ...(info.status === "unlisted" && { robots: { index: false, follow: true } }),
     alternates: {
       canonical: `/${course}`,
     },

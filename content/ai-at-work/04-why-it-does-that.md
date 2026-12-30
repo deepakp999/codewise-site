@@ -24,7 +24,7 @@ One question, asked in two ways:
 
 | What you send | What it has to work with | What you can expect |
 |---|---|---|
-| "When does my college library close on Saturdays?" | Nothing about your college | It says it doesn't know, or it gives a usual closing time |
+| "When does my college library close on Saturdays?" | Nothing about your college | It says it doesn't know, or it guesses |
 | The same question, with the library notice pasted under it | The notice | "5 pm", which you can check in the notice |
 
 It's the same AI and the same question. By the end of this lesson you'll be able to explain the difference to a friend.
@@ -35,13 +35,13 @@ Finish these three sentences. Write down the first word that comes to you.
 
 1. Once upon a ...
 2. At sea level, water boils at 100 degrees ...
-3. My neighbour's cat is called ...
+3. A shopkeeper in Nagpur has a cat called ...
 
 <details class="cw-key"><summary>Now compare</summary>
 
 1. Almost everyone writes **time**. You've seen that sentence so often that nothing else fits.
 2. **Celsius**. It's a fact, and you've also seen those words together many times.
-3. You've never met the cat. But a name still came to you, perhaps Mittens or Kitty, because cats often have names like that.
+3. You've never met the cat. But a name still came to you, perhaps Mini or Kitty, because cats often have names like that.
 
 </details>
 
@@ -79,7 +79,7 @@ When does my college library close on Saturdays? Answer in one line.
 
 </div>
 
-**You should see** either "I don't know, please check with your college" or a usual closing time given as if it were yours. Newer AI is better at saying that it doesn't know, but you can't count on it.
+**You should see** one of these. It says that it doesn't know, it asks which college you mean, it gives a usual closing time as if it were yours, or it searches the web and picks some college. In none of these has it seen your library's notice.
 
 Now send the same question with the page:
 
@@ -113,13 +113,13 @@ You've understood this lesson if you can explain these to a friend in your own w
 
 1. Why can a guess sound as good as a fact?
 2. Why did the three tea stall names differ?
-3. Why was the last answer easier to trust than the first?
+3. Why were the answers with the notice easier to trust than the one without it?
 
 <details class="cw-key"><summary>Compare with ours</summary>
 
 1. Because both are made the same way, by choosing likely words. The writing is good even when there's nothing behind it.
 2. Because many names were likely, and it doesn't always pick the same one.
-3. Because the answer came from a page we both could see. I could check it in ten seconds.
+3. Because they came from a page that I could see too. I could check them in ten seconds.
 
 </details>
 
@@ -127,9 +127,9 @@ You've understood this lesson if you can explain these to a friend in your own w
 
 The text an AI has in front of it while it answers is called its **context**: your question, the pages you pasted and what was said earlier in the chat. When the fact is in the context, the likely answer and the right answer are usually the same. When it isn't, a likely answer is all you get.
 
-Why doesn't it simply say "I don't know" every time? OpenAI's researchers compare it to a multiple-choice test: a blank gets no marks and a guess might, so systems that are scored that way learn to guess ([OpenAI, September 2025](https://openai.com/index/why-language-models-hallucinate/)). Many students will know the feeling.
+Why doesn't it simply say "I don't know" every time? OpenAI's researchers compare it to a multiple-choice test with no negative marking: a blank gets nothing and a guess might get a mark, so systems that are scored that way learn to guess ([OpenAI, September 2025](https://openai.com/index/why-language-models-hallucinate/)).
 
-Some AI chats can also search the web before they answer and show you links. That puts real pages into the context, and it helps. It can still read a page wrongly or choose a poor one, so lesson 3 still holds: open the link and find the line.
+Many AI chats, Gemini included, can also search the web before they answer and show you links. That puts real pages into the context, and it helps. It can still read a page wrongly or choose a poor one, so lesson 3 still holds: open the link and find the line.
 
 Here is what to do with all this:
 
@@ -142,7 +142,7 @@ Here is what to do with all this:
 
 ## Now Yours (5 minutes)
 
-Paste one page of your own notes. Under it, write three questions: two that the page answers and one that it doesn't. Tell it to use only the page and to say so when the page doesn't answer. Did it admit the third one?
+Paste one page of your own notes, or type ten lines of them. Under it, write three questions: two that the page answers and one that it doesn't. Tell it to use only the page and to say so when the page doesn't answer. Did it admit the third one?
 
 ## Keep This
 
