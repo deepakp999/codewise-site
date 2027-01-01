@@ -116,9 +116,9 @@ ORDER BY month;
 | 2025-08 | 2 |
 | 2025-09 | 2 |
 
-In PostgreSQL you'd write `DATE_TRUNC('month', order_date)`, and in MySQL `DATE_FORMAT(order_date, '%Y-%m')` (Lesson 8). Many engines, including SQLite, PostgreSQL, and MySQL, also let you write `GROUP BY month` using the alias. SQL Server and older Oracle versions don't, so repeating the expression is the portable choice.
+In PostgreSQL you'd write `DATE_TRUNC('month', order_date)`, and in MySQL `DATE_FORMAT(order_date, '%Y-%m')` (Lesson 8). Many engines, including SQLite, PostgreSQL, and MySQL ([MySQL Handling of GROUP BY](https://dev.mysql.com/doc/refman/8.4/en/group-by-handling.html)), also let you write `GROUP BY month` using the alias. SQL Server doesn't ([GROUP BY clause](https://learn.microsoft.com/sql/t-sql/queries/select-group-by-transact-sql)), and Oracle added it only in its newest releases ([Oracle new SQL features](https://docs.oracle.com/en/database/oracle/oracle-database/26/nfcoa/appdev_sql.html)), so repeating the expression is the portable choice.
 
-Notice that months with no orders simply don't appear. `GROUP BY` only creates groups for values that exist. Filling in missing months needs a calendar table, a technique for later.
+Notice that months with no orders simply don't appear. `GROUP BY` only creates groups for values that exist. Filling in missing months needs a list of every month to join against, the same idea as the report grid in Lesson 14.
 
 Top 3 products by revenue:
 
@@ -242,6 +242,58 @@ Unlike comparisons, `GROUP BY` puts all `NULL`s into one group. In a report, lab
 - **Putting row filters in `HAVING`.** `HAVING status <> 'cancelled'` belongs in `WHERE`. It's clearer and usually faster.
 - **Expecting groups for values that don't exist.** Missing months or categories won't appear with a count of zero.
 - **Grouping by too much.** Adding `order_id` to `GROUP BY` "to make the error go away" changes the question. Now every order is its own group.
+
+## Practice
+
+Use the store database from Lesson 3.
+
+**1.** How many customers live in each country? Show the countries with the most customers first.
+
+<details><summary>Show answer</summary>
+
+```sql
+SELECT country, COUNT(*) AS customers
+FROM customers
+GROUP BY country
+ORDER BY customers DESC, country;
+```
+
+| country | customers |
+|---|---|
+| India | 4 |
+| Germany | 2 |
+| Japan | 1 |
+| UAE | 1 |
+| UK | 1 |
+| USA | 1 |
+
+India has four customers, Germany two, and every other country one.
+
+</details>
+
+**2.** Which customers (by `customer_id`) have placed more than one order, and how many?
+
+<details><summary>Show answer</summary>
+
+```sql
+SELECT customer_id, COUNT(*) AS orders
+FROM orders
+GROUP BY customer_id
+HAVING COUNT(*) > 1
+ORDER BY orders DESC, customer_id;
+```
+
+| customer_id | orders |
+|---|---|
+| 1 | 3 |
+| 2 | 2 |
+| 4 | 2 |
+| 5 | 2 |
+| 7 | 2 |
+
+`HAVING` filters the groups after counting. `WHERE COUNT(*) > 1` would fail, because `WHERE` runs before the counts exist. Lesson 12 shows how to add the names.
+
+</details>
 
 ## Key Takeaways
 

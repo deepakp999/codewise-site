@@ -32,7 +32,7 @@ A relational database stores data in **tables**. A table looks like a spreadshee
 The difference from a spreadsheet is that a table has rules, and the database enforces them:
 
 - Every row has exactly the same columns.
-- Every column has a **data type**. `price` holds numbers, `name` holds text. You can't type "cheap" into `price`.
+- Every column has a **data type**. `price` holds numbers, `name` holds text. PostgreSQL, and MySQL in its default strict mode, refuse to store "cheap" in `price`. SQLite is the odd one out: it stores the text anyway, unless the table is declared `STRICT` ([SQLite quirks](https://www.sqlite.org/quirks.html)).
 - Some columns are required (`NOT NULL`), so a product can't be saved without a name.
 - Rows have **no built-in order**. Row 1 isn't "first" in any meaningful sense. If you want a particular order, you ask for it (Lesson 6).
 
@@ -50,7 +50,7 @@ Each engine has its own type names, but they fall into a few families:
 | Dates and times | `DATE`, `TIMESTAMP` | `'2025-03-02'` |
 | True/false | `BOOLEAN` | `TRUE`, `FALSE` |
 
-Two habits will save you pain later. Use `DECIMAL`, not floating-point types, for money, because floats can't store values like 0.10 exactly. And store dates as real date types (or ISO text like `'2025-03-02'` in SQLite) — never as `'02/03/25'`, which half the world reads as February and the other half as March.
+Two habits will save you pain later. Use `DECIMAL`, not floating-point types, for money, because floats can't store values like 0.10 exactly. (SQLite has no true decimal type. It accepts the name `DECIMAL` but stores 59.99 as a floating-point number ([Datatypes in SQLite](https://www.sqlite.org/datatype3.html)). That's fine for learning, but use PostgreSQL's or MySQL's `DECIMAL` for real money.) And store dates as real date types (or ISO text like `'2025-03-02'` in SQLite) — never as `'02/03/25'`, which half the world reads as February and the other half as March.
 
 ## Primary Keys — Every Row Needs an Identity
 
@@ -94,7 +94,7 @@ CREATE TABLE orders (
 | 103 | 1 | 2025-03-18 | delivered |
 | 112 | 1 | 2025-08-01 | shipped |
 
-The `REFERENCES` clause tells the database to check that every `customer_id` in `orders` actually exists in `customers`. That check is called **referential integrity**, and it stops orders from pointing at customers who don't exist.
+The `REFERENCES` clause tells the database to check that every `customer_id` in `orders` actually exists in `customers`. That check is called **referential integrity**, and it stops orders from pointing at customers who don't exist. Two engines need a nudge. SQLite only enforces it after you run `PRAGMA foreign_keys = ON;` in each connection ([SQLite quirks](https://www.sqlite.org/quirks.html)). MySQL 8.4 and earlier ignore a `REFERENCES` written inside a column definition like this one, and enforces only a separate `FOREIGN KEY (customer_id) REFERENCES customers(customer_id)` line ([MySQL foreign key differences](https://dev.mysql.com/doc/refman/8.4/en/ansi-diff-foreign-keys.html)).
 
 ## The Store Database at a Glance
 

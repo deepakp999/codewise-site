@@ -70,7 +70,7 @@ The core of SQL is an international standard, so `SELECT`, `WHERE`, `GROUP BY`, 
 
 ## Which Dialect Does This Course Use?
 
-Every example in this course runs on **SQLite**, a free database that is a single file on your computer. No server, no password, no installation wizard. It ships with Python, it runs inside every Android and iPhone, and it is probably the most widely deployed database engine in the world.
+Every example in this course runs on **SQLite**, a free database that is a single file on your computer. No server, no password, no installation wizard. It ships with Python, it runs inside every Android and iPhone, and it is probably the most widely deployed database engine in the world ([SQLite: Most Widely Deployed](https://www.sqlite.org/mostdeployed.html)).
 
 When a feature works differently in PostgreSQL, MySQL, or SQL Server, the lesson tells you. That way you learn SQL that transfers to whatever database your job uses — and the cloud warehouses too. Snowflake, BigQuery, Databricks SQL, and Spark SQL all speak the same core language.
 

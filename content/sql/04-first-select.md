@@ -190,6 +190,58 @@ You don't need to memorize this yet, but come back to it. It explains several pu
 - **Using `DISTINCT` to hide a problem.** If a query returns unexpected duplicates, the cause is usually a join (Module 3). Fix the cause instead of covering it.
 - **Single vs double quotes.** Text values use single quotes: `'India'`. Double quotes are for names like aliases. `"India"` may be read as a column name and fail.
 
+## Practice
+
+Use the store database from Lesson 3.
+
+**1.** Which categories does the store sell? List each category once.
+
+<details><summary>Show answer</summary>
+
+```sql
+SELECT DISTINCT category
+FROM products;
+```
+
+| category |
+|---|
+| Accessories |
+| Displays |
+| Furniture |
+| Audio |
+| Video |
+
+`DISTINCT` removes the repeats. Without it you'd get ten rows, one per product.
+
+</details>
+
+**2.** Show every product's name and price, with the columns renamed `product` and `list_price`.
+
+<details><summary>Show answer</summary>
+
+```sql
+SELECT name  AS product,
+       price AS list_price
+FROM products;
+```
+
+| product | list_price |
+|---|---|
+| Mechanical Keyboard | 89.00 |
+| Wireless Mouse | 25.00 |
+| 27-inch Monitor | 249.00 |
+| USB-C Hub | 39.50 |
+| Laptop Stand | 45.00 |
+| Noise-Cancelling Headphones | 199.00 |
+| HD Webcam | 59.99 |
+| Desk Lamp | 32.00 |
+| Bluetooth Speaker | 79.00 |
+| Standing Desk | 399.00 |
+
+The aliases change only the column headings. The data is the same.
+
+</details>
+
 ## Key Takeaways
 
 - Every reading query needs `SELECT` (which columns) and `FROM` (which table).

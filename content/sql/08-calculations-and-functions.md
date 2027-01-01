@@ -59,7 +59,7 @@ SELECT 7 / 2   AS int_div,
 |---|---|---|
 | 3 | 3.5 | 1 |
 
-In SQLite, PostgreSQL, and SQL Server, dividing one whole number by another throws away the fraction. MySQL returns 3.5000. This matters the moment you calculate a rate, such as delivered orders divided by all orders: an integer division gives 0 for any rate under 100%.
+In SQLite, PostgreSQL, and SQL Server, dividing one whole number by another throws away the fraction. MySQL returns 3.5000 ([MySQL arithmetic operators](https://dev.mysql.com/doc/refman/8.4/en/arithmetic-functions.html)). This matters the moment you calculate a rate, such as delivered orders divided by all orders: an integer division gives 0 for any rate under 100%.
 
 Make one side a decimal and the problem goes away:
 
@@ -68,7 +68,7 @@ SELECT CAST(7 AS REAL) / 2 AS cast_div,
        7 * 1.0 / 2         AS multiply_trick;
 ```
 
-(PostgreSQL uses `NUMERIC` or `DECIMAL` instead of `REAL` for exact results.)
+(`REAL` is a floating-point type. For exact results in PostgreSQL or MySQL, cast to `NUMERIC` or `DECIMAL` instead.)
 
 ## Rounding
 
@@ -107,7 +107,7 @@ ORDER BY customer_id;
 | Rahul Verma (India) |
 | Priya Nair (India) |
 
-`||` is the standard way to join strings and works in SQLite, PostgreSQL, and Oracle. MySQL uses `CONCAT(name, ' (', country, ')')`, and SQL Server accepts `CONCAT()` or `+`. `CONCAT()` also exists in PostgreSQL, so it's the most portable choice if you switch engines often.
+`||` is the standard way to join strings and works in SQLite, PostgreSQL, and Oracle. MySQL uses `CONCAT(name, ' (', country, ')')`, and SQL Server accepts `CONCAT()` or `+`. Watch out in MySQL: there, `||` means logical OR by default, so the label query above quietly returns 0 instead of text. `CONCAT()` exists in most engines, but Oracle's has traditionally taken only two arguments, so no single form works everywhere.
 
 ### Case, length, and trimming
 
@@ -231,7 +231,7 @@ WHERE product_id = 7;
 |---|---|
 | 43 | 59 |
 
-Notice that `CAST(59.99 AS INTEGER)` gave 59, not 60. Casting to an integer **cuts off** the decimals in SQLite and SQL Server. PostgreSQL, MySQL, and Oracle round instead and give 60. If you mean rounding, use `ROUND` explicitly.
+Notice that `CAST(59.99 AS INTEGER)` gave 59, not 60. Casting to an integer **cuts off** the decimals in SQLite, and in SQL Server too ([CAST and CONVERT](https://learn.microsoft.com/sql/t-sql/functions/cast-and-convert-transact-sql)). Some other engines round instead and give 60. If you mean rounding, use `ROUND` explicitly.
 
 ## Common Mistakes
 
@@ -240,7 +240,54 @@ Notice that `CAST(59.99 AS INTEGER)` gave 59, not 60. Casting to an integer **cu
 - **Forgetting the alias.** Calculated columns get ugly auto-generated names. Always add `AS`.
 - **Copying date functions between engines.** `strftime` is SQLite, `EXTRACT` is PostgreSQL, `YEAR()` is MySQL. Check the docs for your engine.
 - **Using `CAST` to round.** `CAST` to an integer may truncate. Use `ROUND`.
-- **Text functions on `NULL`.** `UPPER(NULL)` is `NULL` and `'a' || NULL` is `NULL`. Use `COALESCE` first when a column can be missing.
+- **Text functions on `NULL`.** `UPPER(NULL)` is `NULL`, and in SQLite and PostgreSQL `'a' || NULL` is `NULL` too. Use `COALESCE` first when a column can be missing.
+
+## Practice
+
+Use the store database from Lesson 3.
+
+**1.** For the Accessories category, show each product's name in capital letters and its price including 18% tax, rounded to 2 decimals.
+
+<details><summary>Show answer</summary>
+
+```sql
+SELECT UPPER(name)            AS product,
+       ROUND(price * 1.18, 2) AS price_with_tax
+FROM products
+WHERE category = 'Accessories';
+```
+
+| product | price_with_tax |
+|---|---|
+| MECHANICAL KEYBOARD | 105.02 |
+| WIRELESS MOUSE | 29.50 |
+| USB-C HUB | 46.61 |
+
+`price * 1.18` adds 18%, and `ROUND(..., 2)` keeps it to cents.
+
+</details>
+
+**2.** How many days after signing up did each customer in Japan or the UK place their first order? Their first orders are 109 (Kenji) and 107 (Emma).
+
+<details><summary>Show answer</summary>
+
+```sql
+SELECT c.name,
+       CAST(julianday(o.order_date) - julianday(c.signup_date) AS INTEGER) AS days_to_first_order
+FROM customers c, orders o
+WHERE o.customer_id = c.customer_id
+  AND o.order_id IN (107, 109)
+ORDER BY days_to_first_order;
+```
+
+| name | days_to_first_order |
+|---|---|
+| Emma Clarke | 18 |
+| Kenji Sato | 61 |
+
+`julianday` turns each date into a day number, so subtracting gives the days in between. It returns a decimal number, so `CAST` turns 18.0 into 18. The comma between the two tables is an old way of writing a join, which Lesson 12 covers properly.
+
+</details>
 
 ## Key Takeaways
 
