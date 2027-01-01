@@ -183,7 +183,7 @@ FROM orders;
 |---|---|---|
 | 15 | 9 | 2 |
 
-Each `CASE` turns a row into 1 or 0, and `SUM` adds them up. You get a whole status summary in one row, without running three queries. You'll use this pattern constantly once you learn aggregates in the next lesson. (PostgreSQL also offers a shorter form, `COUNT(*) FILTER (WHERE status = 'delivered')`.)
+Each `CASE` turns a row into 1 or 0, and `SUM` adds them up. You get a whole status summary in one row, without running three queries. You'll use this pattern constantly once you learn aggregates in the next lesson. (PostgreSQL and SQLite also offer a shorter form, `COUNT(*) FILTER (WHERE status = 'delivered')`.)
 
 ## Common Mistakes
 
@@ -192,6 +192,61 @@ Each `CASE` turns a row into 1 or 0, and `SUM` adds them up. You get a whole sta
 - **Forgetting `END`.** Every `CASE` needs one. The error message is often confusing, so check this first.
 - **Mixing result types.** `THEN 1` in one branch and `THEN 'none'` in another fails in strict engines like PostgreSQL. Keep all branches the same type.
 - **Testing `NULL` with simple `CASE`.** `CASE col WHEN NULL` never matches. Use `CASE WHEN col IS NULL`.
+
+## Practice
+
+Use the store database from Lesson 3.
+
+**1.** Label each product as `budget` (under 50), `mid` (50 to under 200) or `premium` (200 and over).
+
+<details><summary>Show answer</summary>
+
+```sql
+SELECT name,
+       price,
+       CASE
+           WHEN price < 50  THEN 'budget'
+           WHEN price < 200 THEN 'mid'
+           ELSE 'premium'
+       END AS price_band
+FROM products
+ORDER BY price;
+```
+
+| name | price | price_band |
+|---|---|---|
+| Wireless Mouse | 25.00 | budget |
+| Desk Lamp | 32.00 | budget |
+| USB-C Hub | 39.50 | budget |
+| Laptop Stand | 45.00 | budget |
+| HD Webcam | 59.99 | mid |
+| Bluetooth Speaker | 79.00 | mid |
+| Mechanical Keyboard | 89.00 | mid |
+| Noise-Cancelling Headphones | 199.00 | mid |
+| 27-inch Monitor | 249.00 | premium |
+| Standing Desk | 399.00 | premium |
+
+`CASE` stops at the first true branch, so the second test only needs `price < 200`.
+
+</details>
+
+**2.** In one row, count the orders that were delivered and the orders that weren't.
+
+<details><summary>Show answer</summary>
+
+```sql
+SELECT SUM(CASE WHEN status = 'delivered' THEN 1 ELSE 0 END)  AS delivered,
+       SUM(CASE WHEN status <> 'delivered' THEN 1 ELSE 0 END) AS not_delivered
+FROM orders;
+```
+
+| delivered | not_delivered |
+|---|---|
+| 9 | 6 |
+
+The two counts add up to 15, the number of orders, which is a quick check that every row landed in one bucket.
+
+</details>
 
 ## Key Takeaways
 

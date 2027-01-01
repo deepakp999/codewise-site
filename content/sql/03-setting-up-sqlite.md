@@ -31,13 +31,13 @@ On **macOS** and many **Linux** distributions, `sqlite3` is already installed. O
 sqlite3 --version
 ```
 
-If you see a version number (3.25 or newer is ideal, because Module 4 uses window functions), you're ready. On Linux, if the command is missing, install it with your package manager, for example:
+If you see a version number (3.25 or newer is ideal, because Module 4 uses window functions, which SQLite added in 3.25.0: [SQLite window functions](https://sqlite.org/windowfunctions.html)), you're ready. On Linux, if the command is missing, install it with your package manager, for example:
 
 ```bash
 sudo apt install sqlite3
 ```
 
-On **Windows**, download the "command-line tools" bundle from the official SQLite download page (sqlite.org), unzip it into a folder, and run `sqlite3.exe` from that folder.
+On **Windows**, download the command-line tools bundle for Windows (a file named like `sqlite-tools-win-x64-….zip`) from the [SQLite download page](https://www.sqlite.org/download.html), unzip it into a folder, and run `sqlite3.exe` from that folder.
 
 To create and open a database file called `store.db`:
 
@@ -208,11 +208,11 @@ You should see:
 | orders | 15 |
 | order_items | 23 |
 
-If the numbers match, you're set up. (`UNION ALL` stacks the results of several queries. You'll meet it properly in Module 3.)
+If the numbers match, you're set up. (`UNION ALL` stacks the results of several queries. You'll meet it properly in Lesson 16.)
 
 ## Using PostgreSQL or MySQL Instead
 
-The script uses only standard types (`INTEGER`, `VARCHAR`, `DECIMAL`, `DATE`), so it also runs unchanged on PostgreSQL and MySQL 8. Create an empty database first, then run the script in psql, pgAdmin, MySQL Workbench, or DBeaver.
+The script uses only standard types (`INTEGER`, `VARCHAR`, `DECIMAL`, `DATE`), so it also runs unchanged on PostgreSQL and MySQL 8. MySQL ignores the `REFERENCES` clauses written inside the column definitions, so it won't check the foreign keys (Lesson 2 explains). Create an empty database first, then run the script in psql, pgAdmin, MySQL Workbench, or DBeaver.
 
 One difference you'll notice straight away: SQLite is relaxed about types, so a price stored as `249.00` may display as `249`. PostgreSQL and MySQL show `249.00`. The values are the same. This course shows results the way PostgreSQL and MySQL print them.
 
@@ -231,7 +231,7 @@ A few details are there on purpose so later lessons have something to teach: two
 
 ## Common Mistakes
 
-- **Running the script twice into a database that has the old tables, then wondering why counts look wrong.** The script drops and recreates everything, so rerun the *whole* script rather than parts of it.
+- **Running only part of the script.** Pasting a few of its statements leaves some tables missing or half filled, and the counts won't match. The script drops and recreates everything, so rerun the *whole* script whenever you want a clean start.
 - **Opening a different `store.db` than the one you created.** `sqlite3 store.db` creates a new empty file if you're in another folder. Run it from the folder that holds your database.
 - **Forgetting the semicolon.** In the sqlite3 tool, a statement doesn't run until you end it with `;`. If the prompt changes to `...>`, type `;` and press Enter.
 - **Panicking about `249` vs `249.00`.** It's a display difference in SQLite, not a data problem.

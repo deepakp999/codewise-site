@@ -269,6 +269,48 @@ We have 10 customers and 2 live in Chennai, so you'd expect 8 rows. You get **7*
 - **Writing `= NULL`.** It never matches anything. You need `IS NULL`, covered in Lesson 7.
 - **Writing dates in local formats.** `'06/01/2025'` is ambiguous and won't compare correctly. Use `'2025-06-01'`.
 
+## Practice
+
+Use the store database from Lesson 3.
+
+**1.** Find the products in the Audio or Video categories that cost less than 100.
+
+<details><summary>Show answer</summary>
+
+```sql
+SELECT name, category, price
+FROM products
+WHERE category IN ('Audio', 'Video')
+  AND price < 100;
+```
+
+| name | category | price |
+|---|---|---|
+| HD Webcam | Video | 59.99 |
+| Bluetooth Speaker | Audio | 79.00 |
+
+`IN` keeps the two categories, and `AND` applies the price rule to both. Written with `OR`, you'd need brackets: `(category = 'Audio' OR category = 'Video') AND price < 100`.
+
+</details>
+
+**2.** List the orders placed in March 2025 that aren't delivered yet or were cancelled, with their date and status.
+
+<details><summary>Show answer</summary>
+
+```sql
+SELECT order_id, order_date, status
+FROM orders
+WHERE order_date >= '2025-03-01'
+  AND order_date <  '2025-04-01'
+  AND status <> 'delivered';
+```
+
+(no rows)
+
+Every March order in the store was delivered, so the answer is no rows. An empty result is a real answer, not an error. The date range uses the start-inclusive, end-exclusive pattern from this lesson.
+
+</details>
+
 ## Key Takeaways
 
 - `WHERE` keeps rows where the condition is true. You can filter on any column, selected or not.

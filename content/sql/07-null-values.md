@@ -103,7 +103,7 @@ Whether Lena *should* be included is a business question, not a SQL one. The poi
 
 ## NULL in Calculations
 
-Any arithmetic or text operation with `NULL` produces `NULL`:
+Arithmetic with `NULL` produces `NULL`, and so does joining text with `||` in SQLite and PostgreSQL:
 
 ```sql
 SELECT NULL + 5        AS add_result,
@@ -116,7 +116,7 @@ SELECT NULL + 5        AS add_result,
 
 If an unknown quantity is added to 5, the total is unknown too. This catches people out when they add columns together, such as `price + shipping_fee`, and one of them is sometimes missing: the whole total vanishes.
 
-(`||` joins text in SQLite, PostgreSQL, and Oracle. MySQL uses `CONCAT()`, and SQL Server uses `+` or `CONCAT()`. Lesson 8 covers string functions.)
+Text is less consistent across engines. Oracle's `||` treats `NULL` as empty text, and the `CONCAT()` function skips `NULL`s in PostgreSQL, SQL Server and SQLite 3.44 or later ([SQLite 3.44.0 release notes](https://sqlite.org/releaselog/3_44_0.html)), but returns `NULL` in MySQL. Test it on your engine, and use `COALESCE` (below) when a column can be missing. Lesson 8 covers string functions.
 
 ## NULL in COUNT
 
@@ -181,7 +181,7 @@ SELECT 10 / NULLIF(0, 0) AS safe_division;
 |---|
 | NULL |
 
-In a real report you'd write something like `revenue / NULLIF(order_count, 0)`. When `order_count` is 0, you get `NULL` instead of an error (PostgreSQL and SQL Server raise one) or a silent `NULL` (SQLite and MySQL by default). Either way, `NULLIF` makes your intent clear.
+In a real report you'd write something like `revenue / NULLIF(order_count, 0)`. When `order_count` is 0, you get `NULL` instead of an error (PostgreSQL and SQL Server raise one) or a silent `NULL` (SQLite, and MySQL by default: [MySQL arithmetic operators](https://dev.mysql.com/doc/refman/8.4/en/arithmetic-functions.html)). Either way, `NULLIF` makes your intent clear.
 
 ## The NOT IN Trap
 
@@ -204,6 +204,51 @@ You'd never type `NULL` into a list on purpose. But in Module 4, you'll write `N
 - **Losing rows with `<>`.** Rows with `NULL` drop out of "not equal" filters. Add `OR column IS NULL` if they belong in the result.
 - **Adding columns that can be `NULL`.** One missing value makes the whole sum `NULL`. Wrap each in `COALESCE(column, 0)` when zero is the right default.
 - **`NOT IN` with a list or subquery that can contain `NULL`.** It returns nothing. Use `NOT EXISTS` or filter out the `NULL`s.
+
+## Practice
+
+Use the store database from Lesson 3.
+
+**1.** Which customers are missing an email address or a city?
+
+<details><summary>Show answer</summary>
+
+```sql
+SELECT name, email, city
+FROM customers
+WHERE email IS NULL
+   OR city IS NULL;
+```
+
+| name | email | city |
+|---|---|---|
+| Priya Nair | NULL | Bengaluru |
+| Kenji Sato | NULL | Tokyo |
+| Lena Fischer | lena.f@example.com | NULL |
+
+`IS NULL` is the only test that finds missing values. `email = NULL` would return nothing.
+
+</details>
+
+**2.** List the customers in Germany with their city, showing `Unknown` where the city is missing.
+
+<details><summary>Show answer</summary>
+
+```sql
+SELECT name,
+       COALESCE(city, 'Unknown') AS city
+FROM customers
+WHERE country = 'Germany';
+```
+
+| name | city |
+|---|---|
+| Tom Becker | Berlin |
+| Lena Fischer | Unknown |
+
+`COALESCE` returns its first value that isn't `NULL`, so Lena's missing city shows as `Unknown`.
+
+</details>
 
 ## Key Takeaways
 

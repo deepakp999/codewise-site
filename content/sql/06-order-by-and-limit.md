@@ -82,7 +82,7 @@ FROM order_items
 ORDER BY line_total DESC;
 ```
 
-This works because `ORDER BY` runs *after* `SELECT`, so the alias already exists. (`WHERE` runs before `SELECT`, which is why you can't use the alias there.)
+This works because `ORDER BY` runs *after* `SELECT`, so the alias already exists. (`WHERE` runs before `SELECT`, which is why most engines reject the alias there. SQLite happens to accept it, but don't rely on that.)
 
 ## Ties — The Hidden Source of "Random" Results
 
@@ -127,9 +127,9 @@ ORDER BY city, name;
 | Rahul Verma | Mumbai |
 | Kenji Sato | Tokyo |
 
-In SQLite, MySQL, and SQL Server, `NULL` sorts **first** in ascending order. In PostgreSQL and Oracle, it sorts **last**. Same query, different engines, different first row.
+In SQLite, MySQL, and SQL Server, `NULL` sorts **first** in ascending order ([SQL Server ORDER BY](https://learn.microsoft.com/sql/t-sql/queries/select-order-by-clause-transact-sql)). In PostgreSQL and Oracle, it sorts **last** ([PostgreSQL SELECT](https://www.postgresql.org/docs/current/sql-select.html)). Same query, different engines, different first row.
 
-To make it explicit, SQLite (3.30 and later), PostgreSQL, and Oracle support `NULLS FIRST` and `NULLS LAST`:
+To make it explicit, SQLite (3.30 and later: [release notes](https://www.sqlite.org/releaselog/3_30_0.html)), PostgreSQL, and Oracle support `NULLS FIRST` and `NULLS LAST`:
 
 ```sql
 SELECT name, city
@@ -207,7 +207,7 @@ ORDER BY price DESC
 OFFSET 0 ROWS FETCH NEXT 3 ROWS ONLY;
 ```
 
-The SQL Server lines won't run in SQLite. They're here so you recognize them at work.
+These lines won't run in SQLite. They're here so you recognize them at work. SQL Server added `OFFSET` and `FETCH` in SQL Server 2012 ([ORDER BY clause](https://learn.microsoft.com/sql/t-sql/queries/select-order-by-clause-transact-sql)).
 
 ## Common Mistakes
 
@@ -216,6 +216,52 @@ The SQL Server lines won't run in SQLite. They're here so you recognize them at 
 - **No tie-breaker.** Ties make top-N lists and pages unstable. End `ORDER BY` with a unique column.
 - **Assuming NULLs sort the same everywhere.** They don't. Be explicit if it matters.
 - **Deep `OFFSET` pagination on big tables.** It reads every skipped row. Use keyset pagination for large datasets.
+
+## Practice
+
+Use the store database from Lesson 3.
+
+**1.** Show the three cheapest products, with ties broken by name.
+
+<details><summary>Show answer</summary>
+
+```sql
+SELECT name, price
+FROM products
+ORDER BY price, name
+LIMIT 3;
+```
+
+| name | price |
+|---|---|
+| Wireless Mouse | 25.00 |
+| Desk Lamp | 32.00 |
+| USB-C Hub | 39.50 |
+
+Sorting by `name` as well makes the result the same on every run, even if two products share a price.
+
+</details>
+
+**2.** Customers are shown three per page, newest sign-up first. Show page 2.
+
+<details><summary>Show answer</summary>
+
+```sql
+SELECT name, signup_date
+FROM customers
+ORDER BY signup_date DESC, customer_id
+LIMIT 3 OFFSET 3;
+```
+
+| name | signup_date |
+|---|---|
+| Emma Clarke | 2025-05-02 |
+| Kenji Sato | 2025-04-11 |
+| Sara Lopez | 2025-03-22 |
+
+Page 2 skips the first three rows with `OFFSET 3`. The extra `customer_id` in `ORDER BY` keeps the pages stable if two customers signed up on the same day.
+
+</details>
 
 ## Key Takeaways
 

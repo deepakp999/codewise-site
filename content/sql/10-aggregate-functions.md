@@ -88,7 +88,7 @@ FROM orders;
 - `COUNT(column)` counts rows where that column **isn't `NULL`** (Lesson 7).
 - `COUNT(DISTINCT column)` counts **different** non-`NULL` values.
 
-So the store has 15 orders from 9 different customers. With 10 customers in total, one has never ordered. You'll find out who in Module 3.
+So the store has 15 orders from 9 different customers. With 10 customers in total, one has never ordered. You'll find out who in Lesson 13.
 
 `COUNT(column)` is also a quick data-quality check. What share of customers have an email address?
 
@@ -163,7 +163,7 @@ FROM order_items;
 |---|
 | 160.80 |
 
-Before you average anything, ask: *one of what?* Average per line, per order, per customer, and per day are all different numbers. In the next lesson, `GROUP BY` gives you a cleaner way to do this: total each order first, then average the totals.
+Before you average anything, ask: *one of what?* Average per line, per order, per customer, and per day are all different numbers. The cleaner way is to total each order first, then average the totals. `GROUP BY` (next lesson) does the first step, and the subqueries in Module 4 let you do both in one query.
 
 ## Don't Mix Aggregates With Plain Columns
 
@@ -174,7 +174,7 @@ SELECT name, MAX(price)
 FROM products;
 ```
 
-`MAX(price)` collapses ten rows into one value, but `name` still has ten values. Which name belongs in the single output row? PostgreSQL, SQL Server, and Oracle refuse to run it. MySQL refuses with its default settings (the `ONLY_FULL_GROUP_BY` mode). SQLite runs it and, as a special case for `MIN` and `MAX`, returns the name from the row holding the maximum. Don't rely on that: it won't run anywhere else. Next lesson shows the correct way to pair labels with aggregates.
+`MAX(price)` collapses ten rows into one value, but `name` still has ten values. Which name belongs in the single output row? PostgreSQL, SQL Server, and Oracle refuse to run it. MySQL refuses with its default settings (the `ONLY_FULL_GROUP_BY` mode: [MySQL Handling of GROUP BY](https://dev.mysql.com/doc/refman/8.4/en/group-by-handling.html)). SQLite runs it and, as a special case for `MIN` and `MAX`, returns the name from the row holding the maximum. Don't rely on that: most other engines won't run it. Next lesson shows the correct way to pair labels with aggregates.
 
 ## Common Mistakes
 
@@ -184,6 +184,49 @@ FROM products;
 - **Reporting `NULL` as a total.** `SUM` over zero rows is `NULL`. Use `COALESCE(SUM(x), 0)`.
 - **Filtering aggregates with `WHERE`.** `WHERE` runs before aggregation. Use `HAVING`.
 - **Selecting plain columns next to aggregates without `GROUP BY`.** Most engines reject it, and the ones that don't give you an answer you shouldn't trust.
+
+## Practice
+
+Use the store database from Lesson 3.
+
+**1.** How many products does the store sell, and what are the cheapest price, the highest price and the average price, rounded to 2 decimals?
+
+<details><summary>Show answer</summary>
+
+```sql
+SELECT COUNT(*)             AS products,
+       MIN(price)           AS cheapest,
+       MAX(price)           AS highest,
+       ROUND(AVG(price), 2) AS average_price
+FROM products;
+```
+
+| products | cheapest | highest | average_price |
+|---|---|---|---|
+| 10 | 25.00 | 399.00 | 121.65 |
+
+One query, four summaries. Each aggregate runs over the same ten rows.
+
+</details>
+
+**2.** How many Wireless Mice (product 2) have been sold, and how much money did they bring in, counting every order?
+
+<details><summary>Show answer</summary>
+
+```sql
+SELECT SUM(quantity)              AS units,
+       SUM(quantity * unit_price) AS revenue
+FROM order_items
+WHERE product_id = 2;
+```
+
+| units | revenue |
+|---|---|
+| 4 | 100.00 |
+
+`WHERE` picks the rows first, then the aggregates add them up. A total like this would also count cancelled orders, because `order_items` doesn't know an order's status. None of the three orders with a Wireless Mouse was cancelled, so here the number is the same either way.
+
+</details>
 
 ## Key Takeaways
 
